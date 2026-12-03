@@ -66,7 +66,9 @@ def check(repo, token, current_version):
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "error": f"Kunne ikke kontakte GitHub: {e}"}
     tag = rel.get("tag_name") or ""
-    asset = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
+    assets = [a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".exe")]
+    # installationsprogrammet foretrækkes – det er den sikre måde at opdatere på
+    asset = next((a for a in assets if "setup" in a["name"].lower()), None) or (assets[0] if assets else None)
     return {
         "ok": True,
         "current": current_version,
@@ -110,6 +112,22 @@ def download_asset(repo, token, asset_id, dest, progress=None):
         raise IOError("Download blev afbrudt")
     if os.path.getsize(dest) < 1_000_000:
         raise IOError("Den hentede fil er for lille til at være programmet")
+
+
+def install_setup(repo, token, asset_id, version, progress=None):
+    """Henter PowerOverlay-Setup.exe og kører det stille. Installationen lukker programmet,
+    lægger den nye version ind og starter programmet igen."""
+    if sys.platform != "win32":
+        raise RuntimeError("Opdatering virker kun på Windows")
+    folder = os.path.join(tempfile.gettempdir(), "PowerOverlay-update")
+    os.makedirs(folder, exist_ok=True)
+    setup = os.path.join(folder, f"PowerOverlay-Setup-{version}.exe")
+    download_asset(repo, token, asset_id, setup, progress)
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"],
+                     creationflags=flags, close_fds=True, cwd=folder,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
 
 
 def install(repo, token, asset_id, progress=None):

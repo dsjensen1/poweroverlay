@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.8.2"
+VERSION = "3.9.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -44,9 +44,50 @@ def resource_dir():
 
 
 def app_dir():
+    """Mappe til config.json og data/.
+
+    * Installeret program: %LOCALAPPDATA%\\PowerOverlay (overlever opdateringer og geninstallation)
+    * "portable.txt" ved siden af exe'en: brug exe-mappen
+    * Kørt som kildekode: mappen med server.py
+    """
     if FROZEN:
-        return os.path.dirname(sys.executable)
+        exe_dir = os.path.dirname(sys.executable)
+        if os.path.exists(os.path.join(exe_dir, "portable.txt")) or sys.platform != "win32":
+            return exe_dir
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "PowerOverlay")
     return os.path.dirname(os.path.abspath(__file__))
+
+
+def migrate_old_data(target):
+    """Første gang det installerede program starter: hent indstillinger, rundown og billeder
+    fra en tidligere udgave (exe-filen der lå fx i Overførsler eller på skrivebordet)."""
+    if not FROZEN or os.path.exists(os.path.join(target, "config.json")):
+        return None
+    import glob
+    import shutil as _sh
+    home = os.path.expanduser("~")
+    roots = [os.path.dirname(sys.executable)] + [os.path.join(home, d) for d in
+             ("Downloads", "Overførsler", "Desktop", "Skrivebord", "Documents", "Dokumenter", "OneDrive")] + [home]
+    found = []
+    for r in roots:
+        for pat in ("config.json", "*/config.json", "*/*/config.json"):
+            for cfg in glob.glob(os.path.join(r, pat)):
+                folder = os.path.dirname(cfg)
+                if os.path.normcase(folder) == os.path.normcase(target):
+                    continue
+                if os.path.exists(os.path.join(folder, "data", "rundown.json")) or \
+                        os.path.exists(os.path.join(folder, "PowerOverlay.exe")):
+                    found.append(folder)
+    if not found:
+        return None
+    src = max(set(found), key=lambda f: os.path.getmtime(os.path.join(f, "config.json")))
+    os.makedirs(target, exist_ok=True)
+    _sh.copy2(os.path.join(src, "config.json"), os.path.join(target, "config.json"))
+    if os.path.isdir(os.path.join(src, "data")):
+        _sh.copytree(os.path.join(src, "data"), os.path.join(target, "data"), dirs_exist_ok=True,
+                     ignore=_sh.ignore_patterns("cache", "webview", "app-profile", "*.log"))
+    return src
 
 
 sys.path.insert(0, resource_dir())
@@ -65,6 +106,12 @@ PSPHOTO_DIR = os.path.join(DATA_DIR, "ps_photos")
 RUNDOWN_FILE = os.path.join(DATA_DIR, "rundown.json")
 CONFIG_FILE = os.path.join(app_dir(), "config.json")
 LOG_FILE = os.path.join(DATA_DIR, "powerOverlay.log")
+
+MIGRATED_FROM = None
+try:
+    MIGRATED_FROM = migrate_old_data(app_dir())
+except Exception as _e:  # noqa: BLE001
+    MIGRATED_FROM = f"fejl: {_e}"
 
 for d in (DATA_DIR, PHOTO_DIR, ITEM_PHOTO_DIR, LOGO_DIR, BRAND_DIR, CACHE_DIR, PSPHOTO_DIR):
     os.makedirs(d, exist_ok=True)
@@ -876,8 +923,12 @@ def run_update(info):
             last[0] = time.time()
             BUS.broadcast("update", dict(UPDATE_STATE))
     try:
-        updater.install(CONFIG.get("updateRepo"), CONFIG.get("updateToken"), info["assetId"], prog)
+        if "setup" in (info.get("assetName") or "").lower():
+            updater.install_setup(CONFIG.get("updateRepo"), CONFIG.get("updateToken"), info["assetId"], info["latest"], prog)
+        else:
+            updater.install(CONFIG.get("updateRepo"), CONFIG.get("updateToken"), info["assetId"], prog)
         UPDATE_STATE.update(phase="Genstarter")
+        print(f"[opdatering] Installerer {info.get('assetName')}")
         BUS.broadcast("update", dict(UPDATE_STATE))
         print(f"[opdatering] Version {info['latest']} hentet – genstarter")
         time.sleep(1.2)
@@ -979,6 +1030,8 @@ def main():
     print(f"  OBS Browser Source (3840x2160 anbefales): {base}/overlay")
     print(f"  Kontrolpanel som OBS-dock:      {base}/control")
     print(f"  Data-mappe: {DATA_DIR}")
+    if MIGRATED_FROM:
+        print(f"  Data hentet fra tidligere udgave: {MIGRATED_FROM}")
     print(f"  Hotkeys: {HOTKEYS.status}")
     print("=" * 66)
 

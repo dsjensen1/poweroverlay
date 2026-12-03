@@ -5,14 +5,22 @@ Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
 - **Kontrolpanelet** åbner i sit eget programvindue. Her ligger rundown/queue, preview og layout-editor.
 - **Overlayet** er en OBS Browser Source med animerede grafikker.
 
-## 0. Opdateringer
+## Installation
 
-Hent `PowerOverlay.exe` fra **Releases** i GitHub-repo'et første gang. Derefter opdaterer appen sig selv:
-- Under **Indstillinger → Opdateringer** skriver du repo'et `dsjensen1/poweroverlay` og en adgangsnøgle.
-- Adgangsnøglen er et fine-grained token med kun **Contents: Read-only** til netop dette repo.
-- Når der er en ny version, viser appen "Ny version klar – Opdatér nu".
+1. Hent **PowerOverlay-Setup.exe** fra *Releases* i GitHub-repo'et.
+2. Kør filen. Der kræves ingen administrator-rettigheder.
+   - PowerOverlay installeres under din bruger.
+   - Der kommer en genvej i **Start-menuen** og, hvis du vælger det, på **skrivebordet**.
+   - Programmet kan afinstalleres under *Indstillinger → Apps*.
+3. Indstillinger, rundown og billeder gemmes i `%LOCALAPPDATA%\PowerOverlay`. De bevares ved opdatering og ved afinstallation.
+   - Første gang programmet starter, henter det automatisk dine data fra en tidligere udgave, hvis den ligger i Overførsler, på skrivebordet eller i Dokumenter.
 
-For udviklere: Hæv `VERSION` i `server.py` og push til `main`. GitHub bygger så exe-filen og udgiver release'en automatisk.
+**Opdateringer:**
+- Under **Indstillinger → Opdateringer** skriver du repo'et `dsjensen1/poweroverlay` og en adgangsnøgle. Nøglen skal være et fine-grained token med kun **Contents: Read-only** til repo'et.
+- Når der findes en ny version, bliver versionsmærket øverst grønt, og der vises en knap.
+- Klik **Opdatér nu** og derefter **Klik igen for at opdatere**. Programmet henter så installationsprogrammet, installerer den nye version og starter igen af sig selv.
+
+For udviklere: Hæv `VERSION` i `server.py` og push til `main`. GitHub bygger exe-filen og installationsprogrammet, tester installationen og udgiver release'en.
 
 ## 1. Byg programmet selv (valgfrit)
 

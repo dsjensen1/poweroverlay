@@ -67,6 +67,43 @@ jobs:
           if (-not $ok) { Get-Content dist/data/powerOverlay.log -ErrorAction SilentlyContinue; throw "Programmet svarede ikke" }
           Write-Host "Programmet startede og svarede"
 
+      - name: Byg installationsprogram (Inno Setup)
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Out-Null }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup fejlede" }
+          Get-Item dist/PowerOverlay-Setup.exe | Select-Object Name, Length
+
+      - name: Test installation, opstart og afinstallation
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          Start-Process dist/PowerOverlay-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=desktopicon" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PowerOverlay\PowerOverlay.exe"
+          if (-not (Test-Path $exe)) { throw "Programmet blev ikke installeret" }
+          Get-Process PowerOverlay -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process $exe -ArgumentList "--no-window","--log" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 20 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/api/config -TimeoutSec 5; $ok = $r.StatusCode -eq 200; $cfg = $r.Content | ConvertFrom-Json } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Get-Content (Join-Path $env:LOCALAPPDATA "PowerOverlay\data\powerOverlay.log") -ErrorAction SilentlyContinue; throw "Det installerede program svarede ikke" }
+          if ($cfg.version -ne "${{ steps.ver.outputs.version }}") { throw "Forkert version: $($cfg.version)" }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "PowerOverlay\config.json"))) { throw "config.json blev ikke lagt i AppData" }
+          $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "PowerOverlay\PowerOverlay.lnk"
+          if (-not (Test-Path $lnk)) { throw "Genvej i Start-menuen mangler" }
+          Write-Host "Installeret, startet (v$($cfg.version)) og genvej oprettet"
+          Start-Sleep -Seconds 2
+          & (Join-Path $env:LOCALAPPDATA "Programs\PowerOverlay\unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES | Out-Null
+          Start-Sleep -Seconds 5
+          if (Test-Path $exe) { throw "Afinstallation fjernede ikke programmet" }
+          Write-Host "Afinstalleret uden problemer"
+
       - name: Udgiv release
         if: steps.ver.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
@@ -74,5 +111,7 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version }}
           name: PowerOverlay ${{ steps.ver.outputs.version }}
           target_commitish: ${{ github.sha }}
-          files: dist/PowerOverlay.exe
+          files: |
+            dist/PowerOverlay-Setup.exe
+            dist/PowerOverlay.exe
           generate_release_notes: true
