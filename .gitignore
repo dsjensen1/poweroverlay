@@ -1,0 +1,9 @@
+# lokale data og indstillinger (indeholder adgangsnøgler og billeder)
+data/
+config.json
+# byggefiler
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc

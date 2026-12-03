@@ -1,0 +1,135 @@
+# PowerOverlay – Munk & Dani
+
+Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
+
+- **Kontrolpanelet** åbner i sit eget programvindue. Her ligger rundown/queue, preview og layout-editor.
+- **Overlayet** er en OBS Browser Source med animerede grafikker.
+
+## 1. Byg programmet (én gang)
+
+1. Installer Python 3.10 eller nyere fra python.org.
+2. Dobbeltklik på **`build_exe.bat`**. Scriptet finder selv Python.
+3. Programmet ligger nu i **`dist\PowerOverlay.exe`**. Flyt det hen, hvor du vil.
+
+Når du starter `PowerOverlay.exe`, åbner kontrolpanelet i sit eget vindue. Lukker du vinduet, stopper programmet.
+
+- Vinduet bruger pywebview, som `build_exe.bat` installerer.
+- Kan pywebview ikke installeres på din Python-version, åbner programmet i stedet i et Microsoft Edge-appvindue. Det har ingen faner og ingen adresselinje.
+
+## 2. Opsætning i OBS
+
+Tilføj en **Browser Source** med adressen `http://localhost:8787/overlay`.
+
+Sæt **bredde 3840 og højde 2160**. Grafikken tegnes så i 4K og skaleres ned af OBS, og det giver den skarpeste tekst. Højreklik derefter på kilden og vælg *Transformér → Tilpas til skærm*. Overlayet tilpasser sig selv, så 1920 × 1080 virker også.
+
+Kontrolpanelet kan også dokkes direkte i OBS: Docks → Custom Browser Docks → `http://localhost:8787/control`.
+
+## 3. Grafiktyper
+
+| Type | Indhold |
+|---|---|
+| De 5 bedst/dårligst ratede | Viser kun holdlogoer. Kan bruge playoff- eller ligadata. |
+| Største fald / steppede op | Viser spillerbillede (ansigtet) ved siden af holdlogoet. |
+| Turneringens MVP / Spillerfokus | Stort kort hvor spilleren står foran holdlogoet. Sektionerne **Playoff stats** og **Grundspil stats** vises som standard. Placeringen i headeren ("#2 af 47 · Hele sæsonen") kan vælges for sig. **Hele sæsonen** og søjlerne "playoff mod grundspil" kan slås til. |
+| Custom: vælg spillere og stats | Op til 5 spillere og op til 8 stats. Data fra **Playoff**, **Ligaen** eller **Begge**. Begge viser liga → playoff med pil op eller ned. Ved 2 spillere vises de som "VS". |
+| Hold i fokus | 1–4 hold. Viser logo, placering, record, gennemsnit og trup med valgfri stat. |
+| Rangliste | Vælg en stat, antal spillere og evt. et eller flere hold. Playoff eller liga. |
+| Stillingen | Hele stillingen i POWER Ligaen med de samme kolonner som powerstats.dk: Kampe, Vundet, RD og Point. Top 4 er markeret, og du kan fremhæve hold. |
+| Bracket | Hele slutspillet med WB, LB og Grand Final, med resultater og linjer, hentet fra PowerStats. |
+| Podie | 1., 2. og 3. plads. Udregnes automatisk fra bracketen: finalens vinder, finalens taber og taberen af LB-finalen. Hver plads kan også vælges manuelt. |
+| Lower third | Smal bjælke nederst med spiller og 3–4 stats, til når I snakker over gameplay. |
+| Emne-kort | Segment-titel med jeres logo, f.eks. "Playoff-recap". |
+
+**Datakilder** (vælges pr. grafik; standard sættes under Indstillinger → Data):
+- **Ligaen Playoffs** er standard, da det er end of season.
+- **Ligaen** er grundspillet i POWER Ligaen, sæson 33.
+- **Hele sæsonen** er Ligaen + Ligaen Playoffs. Kvalifikationskampe er ikke med.
+
+Sådan hentes data: Programmet går fra stillingen på powerstats.dk til hvert holds side og videre til hver spiller i truppen. For hver spiller hentes fanerne *Ligaen* og *Playoff · Ligaen*, ligesom de står på spillerens side. Hele sæsonen regnes sammen på samme måde som PowerStats gør:
+- kills, deaths osv. lægges sammen
+- rating, ADR og swing vægtes efter runder
+- KAST vægtes efter maps
+
+Spillere, der står på en trup uden at have spillet, springes over. Kvalifikation og andre divisioner tæller aldrig med.
+
+Procenttallene (KAST, HS% og åbningsduel-%) og utility-skade er gennemsnit pr. map, præcis som på powerstats.dk. Sammenlægningen er kontrolleret mod PowerStats' egne totaler og gav 0 i afvigelse.
+
+Alle grafikker kan få en **Auto-OUT**, så de forsvinder selv efter et antal sekunder.
+
+## 3b. Rundown og queue
+
+- **Rækkefølge:** Træk i ⋮⋮ for at flytte et element, eller brug ↑ og ↓.
+- **⧉** duplikerer et element. **✎** redigerer det. **✕** sletter det (klik to gange for at bekræfte).
+- **Klik** på et element for at se det i preview. **Dobbeltklik** eller **TAKE** sender det på skærmen.
+- **NÆSTE ▶** viser det næste element, og **◀** viser det forrige.
+- **OUT** fjerner grafikken.
+- Når der skiftes grafik, animeres den gamle altid ud, før den nye kommer ind.
+
+## 4. Hotkeys
+
+Hotkeys virker overalt i Windows, også når OBS eller spillet er i fokus.
+
+- **Globale hotkeys:** Indstillinger → Hotkeys. Her sætter du Næste, Forrige, TAKE og OUT. Standard er **F9 = Næste** og **F10 = OUT**.
+- **Hotkey pr. element:** Redigér et element og udfyld feltet *Hotkey*. Første tryk viser grafikken, og andet tryk tager den ud.
+- Brug helst F-taster, numpad-taster eller Ctrl/Alt + en tast. En hotkey på et almindeligt bogstav blokerer bogstavet i alle programmer.
+- Står der *"optaget af et andet program"*, bruger et andet program allerede tasten. Det kan f.eks. være OBS, Discord eller NVIDIA. Vælg en anden tast.
+
+**Stream Deck (valgfrit):** Brug handlingen *Website* med GET til en af disse adresser:
+- `http://localhost:8787/api/cmd?cmd=next` (også `prev`, `take` og `out`)
+- `http://localhost:8787/api/cmd?cue=3` viser eller skjuler element nr. 3
+
+## 5. Placering, skala og lås
+
+Vælg et element i rundown. I preview kan du nu:
+
+- **Trække** grafikken til en ny plads.
+- **Scrolle** på grafikken for at ændre skala. Du kan også bruge X, Y og Skala-felterne.
+- **Snap** fastgør til midten og til kanten af sikkerhedsområdet (den stiplede ramme).
+- **Brug på alle af typen** kopierer position og skala til alle grafikker af samme type.
+- **🔓 Lås** låser grafikken, så den ikke kan flyttes ved et uheld. **Lås alle** låser hele rundown, inden showet starter.
+- **Vælg preview-baggrund…** lader dig lægge et screenshot af jeres scene bag grafikken, så du kan se, hvor den skal sidde.
+
+**Fri tilpasning:**
+- Hjørnerne skalerer grafikken.
+- Siderne gør panelet bredere eller smallere. Indholdet flyttes rundt, så teksten strækkes ikke.
+- Feltet *Rotation* drejer grafikken.
+- Under **🎨 Tilpas udseende** kan du ændre baggrundens gennemsigtighed, størrelsen på sekundær tekst, runde hjørner og accentfarve. Du kan også skjule showets logo eller underteksten for netop den grafik.
+
+Hvis du flytter en grafik, mens den er LIVE, glider den også på plads i OBS.
+
+## 6. Logoer
+
+- **Munk & Dani-logoet** vises øverst til højre på alle grafikker. Du kan skifte det eller slå det fra under Indstillinger → Logoer.
+- **PowerStats.dk** (ikon og navn) vises altid nederst på grafikken. PowerStats kræver det, når deres data er på skærmen.
+
+## 7. Spillerbilleder
+
+Spillerbilleder og holdlogoer hentes automatisk fra PowerStats og gemmes i `data\ps_photos`.
+
+Vil du bruge dit eget billede, så gå til fanen **Spillere & billeder** og vælg **Eget billede**. Dit billede bruges så i stedet for PowerStats-fotoet. En udskåret PNG med gennemsigtig baggrund ser bedst ud på MVP-kortet, fordi holdlogoet så kan ses bag spilleren.
+
+Fra spillerlisten kan du også lægge en spiller direkte i rundown med **+ Fokus** eller **+ Lower**.
+
+**Billede kun til én grafik:** Klik på **🖼** ud for grafikken i rundown. Så åbner sektionen **Spillerbilleder kun for denne grafik** under preview. Vælg derefter **Brug andet billede** ud for spilleren. Er grafikken LIVE, skifter billedet i OBS med det samme, uden at grafikken animeres ind igen. Billedet bruges kun i den grafik, og alle andre grafikker beholder det normale billede. Med **✕** går du tilbage til standardbilledet. Billederne gemmes i `data\item_photos`.
+
+## Data
+
+Programmet bruger de samme endpoints som powerstats.dk selv:
+- playoff-statistik
+- ligastatistik (`scope=ligaen`)
+- holdtrupper og ligastillingen
+
+Ingen af dem kræver en API-nøgle.
+
+- Data caches i 60 sekunder. Vælg **Hent data igen** under Indstillinger for at hente med det samme.
+- Hvis nettet falder ud, bruger programmet den senest gemte kopi.
+
+## Filer
+
+```
+PowerOverlay.exe   programmet
+config.json        indstillinger og hotkeys (oprettes automatisk)
+data\              rundown, billeder, logoer, cache og log (powerOverlay.log)
+```
+
+Data-mappen ligger ved siden af exe-filen. Tag den med, hvis du flytter programmet.

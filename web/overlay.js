@@ -1,0 +1,496 @@
+/* Overlay: lytter efter TAKE/OUT fra serveren og animerer grafikkerne ind og ud. */
+(function () {
+  const params = new URLSearchParams(location.search);
+  const stage = document.getElementById("stage");
+  const EASE_IN = "cubic-bezier(.16, 1, .3, 1)";      // blød ankomst
+  const EASE_WIPE = "cubic-bezier(.77, 0, .18, 1)";   // skarp wipe
+  const EASE_OUT = "cubic-bezier(.7, 0, .84, 0)";
+
+  const PREVIEW = params.get("preview") === "1";
+  if (PREVIEW) document.body.classList.add("preview");
+
+  // Supersampling: sæt Browser Source til fx 3840x2160 – så tegnes alt i dobbelt opløsning.
+  function fitZoom() {
+    if (PREVIEW) return;
+    const z = Math.max(0.25, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
+    document.documentElement.style.zoom = z;
+  }
+  fitZoom();
+  window.addEventListener("resize", fitZoom);
+  let config = { assets: {} };
+  let current = null;       // DOM-element der er på skærmen
+  let currentCue = null;
+  let chain = Promise.resolve();
+  let lastSeq = -1;
+
+  // ------------------------------------------------------------ helpers
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const initials = (name) => esc((name || "?").replace(/[^A-Za-zÆØÅæøå0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase());
+
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  }
+
+  function logoImg(p, cls) {
+    const src = p.logoSrc, name = p.team || p.name;
+    if (!src) return `<div class="initials ${cls}">${initials(name)}</div>`;
+    return `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.outerHTML='<div class=&quot;initials ${cls}&quot;>${initials(name)}</div>'">`;
+  }
+  const teamLogo = (t, cls) => logoImg({ logoSrc: t.logoSrc, team: t.name }, cls);
+
+  /** Rundt ansigtsbillede: viser øverste 50 % af fotoet (ansigtet). */
+  function face(p, cls = "") {
+    if (!p.photo) return "";
+    return `<div class="face ${cls}"><img src="${esc(p.photo)}" alt="" onerror="this.parentNode.remove()"></div>`;
+  }
+
+  const asset = (n) => `/asset/${n}?v=${(config.assets || {})[n] || 0}`;
+
+  const footer = () => `
+    <div class="foot">
+      <span>Data fra</span>
+      <div class="ps-brand">
+        <img class="ps-icon" src="/static/img/powerstats-icon.png" alt="">
+        <img class="ps-word" src="/static/img/powerstats-wordmark.png" alt="PowerStats.dk">
+      </div>
+    </div>`;
+
+  const showLogo = () => (config.showLogo !== false && (config.assets || {})["show-logo"])
+    ? `<img class="show-logo a-logo" src="${asset("show-logo")}" alt="">` : "";
+
+  const header = (g) => `
+    <div class="head ${showLogo() ? "with-logo" : ""}">
+      ${showLogo()}
+      <span class="mask"><span class="kicker a-head">${esc(g.kicker)}</span></span>
+      <span class="mask"><span class="title a-head">${esc(g.title)}</span></span>
+      ${g.subtitle ? `<span class="mask"><span class="subtitle a-head">${esc(g.subtitle)}</span></span>` : ""}
+    </div>`;
+
+  const panel = (g, body, extra = "") => `<div class="panel ${extra}"><div class="accent-bar"></div>${header(g)}${body}${footer()}</div>`;
+
+  // ------------------------------------------------------------ layouts
+  function renderList(g) {
+    const cols = g.columns || [];
+    const rows = g.rows.map((r) => `
+      <div class="row a-row">
+        <div class="rank">${r.rank}</div>
+        <div class="avatar">${logoImg(r.player, "logo-only")}</div>
+        <div class="who"><div class="name">${esc(r.player.name)}</div><div class="team">${esc(r.player.team)}</div></div>
+        ${cols.map((c) => `<div class="col"><div class="v">${esc(PS.columnValue(r.player, c))}</div><div class="l">${esc(c)}</div></div>`).join("")}
+        ${"<div></div>".repeat(Math.max(0, 3 - cols.length))}
+        <div class="value"><div class="v count">${esc(r.value)}</div><div class="l">${esc(g.metricShort || "")}</div></div>
+      </div>`).join("");
+    return panel(g, `<div class="rows">${rows}</div>`);
+  }
+
+  function renderDelta(g) {
+    const max = Math.max(1.6, ...g.rows.map((r) => Math.max(r.pPlayoff || 0, r.pRegular || 0)));
+    const w = (v) => Math.max(0.02, Math.min(1, (v || 0) / max));
+    const cards = g.rows.map((r) => `
+      <div class="dcard a-row">
+        <div class="rk">#${r.rank}</div>
+        <div class="pics">${logoImg(r.player, "tlogo")}${face(r.player, "big")}</div>
+        <div class="name">${esc(r.player.name)}</div><div class="team">${esc(r.player.team)}</div>
+        <div class="delta count">${esc(r.value)}</div>
+        <div class="bars">
+          <div class="bar"><span>Grundspil</span><div class="track"><div class="fill a-fill" style="transform:scaleX(${w(r.pRegular)})"></div></div><span class="num">${esc(r.regular)}</span></div>
+          <div class="bar po"><span>Playoff</span><div class="track"><div class="fill a-fill" style="transform:scaleX(${w(r.pPlayoff)})"></div></div><span class="num">${esc(r.playoff)}</span></div>
+        </div>
+      </div>`).join("");
+    return panel(g, `<div class="dcards n${g.rows.length}">${cards}</div>`);
+  }
+
+  function renderCard(g) {
+    const p = g.player;
+    const ribbon = g.tone === "mvp" ? (g.champion ? "MVP · Mester" : "MVP") : "Fokus";
+    const c = g.compare;
+    const max = c ? Math.max(1.6, c.playoff, c.regular) : 1;
+    const cmp = c ? `
+      <div class="compare a-row">
+        <div class="bars">
+          <div class="bar"><span>Grundspil</span><div class="track"><div class="fill a-fill" style="transform:scaleX(${c.regular / max})"></div></div><span class="num">${esc(c.regularText)}</span></div>
+          <div class="bar po"><span>Playoff</span><div class="track"><div class="fill a-fill" style="transform:scaleX(${c.playoff / max})"></div></div><span class="num">${esc(c.playoffText)}</span></div>
+        </div>
+        <div class="delta ${c.delta >= 0 ? "up" : "down"}"><span class="count">${esc(c.deltaText)}</span><small>MOD GRUNDSPIL</small></div>
+      </div>` : "";
+    const heroLogo = p.logoSrc ? `<img class="hero-logo a-herologo" src="${esc(p.logoSrc)}" alt="" onerror="this.remove()">` : "";
+    const heroPhoto = p.photo
+      ? `<img class="hero-photo a-hero" src="${esc(p.photo)}" alt="" onerror="this.remove()">`
+      : "";
+    return `
+      <div class="panel ${p.photo ? "has-photo" : "no-photo"}">
+        <div class="hero">
+          <div class="hero-glow"></div>
+          ${heroLogo}
+          ${heroPhoto}
+          <div class="shade"></div>
+          <div class="ribbon a-ribbon">${esc(ribbon)}</div>
+        </div>
+        <div class="accent-bar" style="left:520px"></div>
+        ${header(g)}
+        <div class="card-body">
+          <span class="mask"><span class="pname a-head">${esc(p.name)}</span></span>
+          <div class="pteam a-row">${p.logoSrc ? `<img src="${esc(p.logoSrc)}" alt="" onerror="this.remove()">` : ""}<span>${esc(p.team)}</span><span class="rk">${esc(g.rankText || "")}</span></div>
+          ${(g.sections || []).map((sec) => `
+            <div class="sec sec-${sec.key}">
+              <div class="sec-head a-row"><b>${esc(sec.title)}</b><span>${esc(sec.sub)}</span></div>
+              <div class="tiles">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}</div>
+            </div>`).join("")}
+          ${cmp}
+        </div>
+        ${footer()}
+      </div>`;
+  }
+
+  function renderCompare(g) {
+    const n = g.columns.length;
+    const heads = g.columns.map((c, i) => `
+      <div class="ch a-row">
+        <div class="pics">${logoImg(c.player, "tlogo")}${face(c.player, "big")}</div>
+        <div class="name">${esc(c.player.name)}</div><div class="team">${esc(c.player.team)}</div>
+      </div>${g.versus && i === 0 ? `<div class="vs a-logo">VS</div>` : ""}`).join("");
+    const rows = g.rows.map((r) => `
+      <div class="crow a-row">
+        <div class="cl">${esc(r.label)}</div>
+        ${r.cells.map((c, i) => `${g.versus && i === 1 ? "<div></div>" : ""}<div class="cv ${c.best ? "best" : ""}">${g.both
+          ? `<span class="lg">${esc(c.a)}</span><span class="arr ${c.up === true ? "up" : c.up === false ? "down" : ""}">${c.up === true ? "▲" : c.up === false ? "▼" : "→"}</span><span class="po count">${esc(c.b)}</span>`
+          : `<span class="count">${esc(c.v)}</span>`}</div>`).join("")}
+      </div>`).join("");
+    const tmpl = g.versus ? "200px 1fr 90px 1fr" : `200px repeat(${n}, 1fr)`;
+    const legend = g.both ? `<div class="legend a-row"><span class="lg">Ligaen</span> → <span class="po">Playoff</span></div>` : "";
+    return panel(g, `<div class="cmp n${n} ${g.both ? "both" : ""}" style="--cols:${tmpl}">
+      <div class="chead"><div></div>${heads}</div>${rows}${legend}</div>`);
+  }
+
+  function renderTeams(g) {
+    const n = g.teams.length;
+    const cards = g.teams.map((t) => `
+      <div class="tcard a-row">
+        <div class="thead">
+          ${teamLogo(t, "tl")}
+          <div><div class="tname">${esc(t.name)}${t.champion ? ' <span class="crown">MESTER</span>' : ""}</div>
+            ${t.standing ? `<div class="tst">#${t.standing.rank} i ligaen · ${esc(t.standing.record)} · ${t.standing.points} point</div>` : ""}</div>
+        </div>
+        <div class="tavg"><div><b class="count">${esc(t.avgRating)}</b><span>GNS. RATING</span></div><div><b class="count">${esc(t.avgAdr)}</b><span>GNS. ADR</span></div></div>
+        <div class="troster">${t.roster.map((r) => `
+          <div class="tr">${face(r.player, "sm") || `<div class="face sm none"></div>`}<span class="tn">${esc(r.player.name)}</span><span class="tv">${esc(r.value)}</span></div>`).join("")}
+        </div>
+      </div>`).join("");
+    return panel(g, `<div class="tgrid n${n}"><div class="tmetric">${esc(g.metricShort)}</div>${cards}</div>`);
+  }
+
+  function renderTable(g) {
+    const rows = g.rows.map((r, i) => `
+      <div class="srow a-row ${r.hl ? "hl" : ""} ${i === g.cut - 1 ? "cut" : ""}">
+        <div class="sr">${r.rank}</div>${logoImg({ logoSrc: r.logoSrc, team: r.name }, "sl")}
+        <div class="sn">${esc(r.name)}</div><div class="sc">${r.played ?? ""}</div><div class="sc">${r.wins}</div>
+        <div class="sc">${esc(r.rd)}</div><div class="sp">${r.points}</div>
+      </div>`).join("");
+    return panel(g, `<div class="stable"><div class="shead"><div>#</div><div></div><div>HOLD</div><div>KAMPE</div><div>VUNDET</div><div>RD</div><div>POINT</div></div>${rows}</div>`);
+  }
+
+  function renderBracket(g) {
+    const match = (m, key, champ) => `
+      <div class="mt a-row" data-k="${key}">
+        ${[1, 2].map((n) => {
+          const t = m["t" + n], win = m.w === n, lose = m.w && m.w !== n;
+          return `<div class="tm ${win ? "win" : ""} ${lose ? "lose" : ""} ${champ && win ? "champ" : ""}">
+            ${logoImg({ logoSrc: t.logoSrc, team: t.name }, "bl")}<span>${esc(t.name)}</span><b>${esc(m["s" + n])}</b></div>`;
+        }).join("")}
+      </div>`;
+    const col = (r, prefix, ri, champ) => `
+      <div class="rnd">
+        <div class="rh">${esc(r.name)}</div>
+        <div class="rm">${r.matches.map((m, i) => match(m, `${prefix}-${ri}-${i}`, champ)).join("")}</div>
+      </div>`;
+    const cols = Math.max(g.winners.length, g.losers.length);
+    const top = g.winners.map((r, i) => col(r, "w", i)).join("") + "<div></div>".repeat(cols - g.winners.length)
+      + (g.final ? col(g.final, "f", 0, true) : "");
+    const bottom = g.losers.map((r, i) => col(r, "l", i)).join("") + "<div></div>".repeat(cols - g.losers.length + (g.final ? 1 : 0));
+    return panel(g, `<div class="brk" data-w="${g.winners.length}" data-l="${g.losers.length}">
+      <svg class="brk-lines"></svg>
+      <div class="brk-grid" style="--cols:${cols + (g.final ? 1 : 0)}">${top}${bottom}</div>
+    </div>`);
+  }
+
+  /** Tegner linjerne mellem kampene i bracketen (efter grafikken er sat ind). */
+  function drawBracket(el) {
+    const brk = el.querySelector(".brk");
+    if (!brk) return;
+    const svg = brk.querySelector(".brk-lines");
+    const br = brk.getBoundingClientRect();
+    const k = brk.offsetWidth / (br.width || 1);
+    const pt = (node, side) => {
+      const r = node.getBoundingClientRect();
+      return { x: ((side === "r" ? r.right : r.left) - br.left) * k, y: ((r.top + r.bottom) / 2 - br.top) * k };
+    };
+    const q = (key) => brk.querySelector(`[data-k="${key}"]`);
+    const lines = [];
+    const link = (a, b) => {
+      if (!a || !b) return;
+      const p1 = pt(a, "r"), p2 = pt(b, "l"), mx = (p1.x + p2.x) / 2;
+      lines.push(`<path d="M${p1.x},${p1.y} H${mx} V${p2.y} H${p2.x}"/>`);
+    };
+    const W = Number(brk.dataset.w), L = Number(brk.dataset.l);
+    const count = (pre, r) => brk.querySelectorAll(`[data-k^="${pre}-${r}-"]`).length;
+    for (let r = 0; r < W - 1; r++) for (let i = 0; i < count("w", r); i++) link(q(`w-${r}-${i}`), q(`w-${r + 1}-${count("w", r + 1) < count("w", r) ? i >> 1 : i}`));
+    for (let r = 0; r < L - 1; r++) for (let i = 0; i < count("l", r); i++) link(q(`l-${r}-${i}`), q(`l-${r + 1}-${count("l", r + 1) < count("l", r) ? i >> 1 : i}`));
+    link(q(`w-${W - 1}-0`), q("f-0-0"));
+    link(q(`l-${L - 1}-0`), q("f-0-0"));
+    svg.setAttribute("width", brk.offsetWidth); svg.setAttribute("height", brk.offsetHeight);
+    svg.innerHTML = lines.join("");
+  }
+
+  function renderPodium(g) {
+    const order = g.places.length === 3 ? [g.places[1], g.places[0], g.places[2]] : g.places;
+    const steps = order.map((p) => `
+      <div class="pod p${p.place} a-row">
+        <div class="pod-logo">${logoImg({ logoSrc: p.logoSrc, team: p.name }, "pl")}</div>
+        <div class="pod-name">${esc(p.name)}</div>
+        <div class="pod-step"><span>${p.place}</span><small>${["", "Mester", "2. plads", "3. plads"][p.place]}</small></div>
+      </div>`).join("");
+    return panel(g, `<div class="podium">${steps}</div>`);
+  }
+
+  function renderLower(g) {
+    const p = g.player;
+    return `
+      <div class="panel lower">
+        <div class="accent-bar"></div>
+        <div class="lt-pics a-hero">${logoImg(p, "tlogo")}${face(p, "big")}</div>
+        <div class="lt-who">
+          <span class="mask"><span class="kicker a-head">${esc(g.kicker)}</span></span>
+          <span class="mask"><span class="lt-name a-head">${esc(p.name)}</span></span>
+          <span class="mask"><span class="lt-team a-head">${esc(p.team)}</span></span>
+        </div>
+        <div class="lt-stats">${g.stats.map((s) => `<div class="a-row"><b class="count">${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>
+        <div class="lt-ps"><img src="/static/img/powerstats-icon.png" alt=""><span>PowerStats.dk</span></div>
+      </div>`;
+  }
+
+  function renderTopic(g) {
+    return `
+      <div class="panel topic">
+        <div class="accent-bar"></div>
+        ${showLogo().replace("show-logo", "topic-logo")}
+        <div class="topic-text">
+          <span class="mask"><span class="kicker a-head">${esc(g.kicker)}</span></span>
+          <span class="mask"><span class="topic-title a-head">${esc(g.title)}</span></span>
+          ${g.subtitle ? `<span class="mask"><span class="subtitle a-head">${esc(g.subtitle)}</span></span>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function hexRgb(h) { return hexToRgb(h); }
+
+  /** Udseende pr. grafik (fra layout-editoren). */
+  function applyStyle(el, st) {
+    const s = st || {};
+    const set = (k, v) => (v === undefined || v === null || v === "" ? el.style.removeProperty(k) : el.style.setProperty(k, v));
+    set("--panel-a", s.opacity != null ? String(s.opacity / 100) : null);
+    set("--ts", s.textScale ? String(s.textScale / 100) : null);
+    set("--rad", s.radius != null ? s.radius + "px" : null);
+    if (s.accent) { set("--accent", s.accent); set("--accent-rgb", hexRgb(s.accent)); set("--tone", s.accent); }
+    else { set("--accent", null); set("--accent-rgb", null); set("--tone", null); }
+    el.classList.toggle("hide-logo", !!s.hideLogo);
+    el.classList.toggle("hide-sub", !!s.hideSubtitle);
+  }
+
+  /** Placerer grafikken på hele pixels (skarp tekst). layout: {x, y, scale, rot, w} */
+  function place(el, layout, style) {
+    if (style !== undefined) applyStyle(el, style);
+    const l = layout || {};
+    const sc = Number(l.scale) || Number(config.defaultScale) || 1;
+    const rot = Number(l.rot) || 0;
+    if (l.w) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
+    else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.round((l.x ?? 960) - w / 2) + "px";
+    el.style.top = Math.round((l.y ?? 540) - h / 2) + "px";
+    el.style.transform = sc === 1 && !rot ? "" : `scale(${sc})${rot ? ` rotate(${rot}deg)` : ""}`;
+    drawBracket(el);
+  }
+
+  const RENDER = { bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
+
+  function build(g) {
+    const el = document.createElement("div");
+    const n = (g.layout === "compare" ? g.columns : g.teams || g.rows || []).length;
+    el.className = `gfx layout-${g.layout} tone-${g.tone || "focus"} n${n}`;
+    el.innerHTML = (RENDER[g.layout] || renderCard)(g);
+    applyStyle(el, g.style);
+    return el;
+  }
+
+  // ------------------------------------------------------------ animation
+  // fill "backwards": når animationen er færdig, slippes laget, så Chrome tegner teksten skarpt igen
+  const anim = (el, frames, opts) => el.animate(frames, { fill: "backwards", ...opts }).finished.catch(() => {});
+  const animOut = (el, frames, opts) => el.animate(frames, { fill: "both", ...opts }).finished.catch(() => {});
+
+  function countUp(el, delay) {
+    const text = el.textContent;
+    const m = /^([^\d]*)(\d+(?:\.\d+)?)(.*)$/.exec(text);
+    if (!m) return;
+    const [, pre, num, post] = m;
+    const target = parseFloat(num);
+    const dec = (num.split(".")[1] || "").length;
+    const dur = 900;
+    const start = performance.now() + delay;
+    el.textContent = pre + (0).toFixed(dec) + post;
+    const step = (t) => {
+      const k = Math.min(1, Math.max(0, (t - start) / dur));
+      const e = 1 - Math.pow(1 - k, 4);
+      el.textContent = pre + (target * e).toFixed(dec) + post;
+      if (k < 1) requestAnimationFrame(step);
+      else el.textContent = text;
+    };
+    requestAnimationFrame(step);
+  }
+
+  async function animateIn(el) {
+    const panel = el.querySelector(".panel");
+    const bar = el.querySelector(".accent-bar");
+    const jobs = [];
+    jobs.push(anim(panel, [
+      { clipPath: "inset(0 100% 0 0)", opacity: 1 },
+      { clipPath: "inset(0 0% 0 0)", opacity: 1 },
+    ], { duration: 750, easing: EASE_WIPE }));
+    jobs.push(anim(bar, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 500, delay: 150, easing: EASE_IN }));
+    el.querySelectorAll(".a-hero").forEach((h) => jobs.push(anim(h, [
+      { transform: "scale(1.15)", opacity: 0 }, { transform: "scale(1)", opacity: 1 },
+    ], { duration: 1100, delay: 250, easing: EASE_IN })));
+    el.querySelectorAll(".a-herologo").forEach((h) => jobs.push(anim(h, [
+      { transform: "translate(-50%, -50%) scale(.7) rotate(-6deg)", opacity: 0 }, { transform: "translate(-50%, -50%) scale(1) rotate(0)", opacity: 1 },
+    ], { duration: 1100, delay: 150, easing: EASE_IN })));
+    el.querySelectorAll(".a-logo").forEach((l) => jobs.push(anim(l, [
+      { transform: "scale(.6) rotate(-8deg)", opacity: 0 }, { transform: "scale(1) rotate(0)", opacity: 1 },
+    ], { duration: 700, delay: 450, easing: "cubic-bezier(.34, 1.56, .64, 1)" })));
+    el.querySelectorAll(".a-ribbon").forEach((r) => jobs.push(anim(r, [
+      { transform: "translateX(-105%)" }, { transform: "translateX(0)" },
+    ], { duration: 600, delay: 700, easing: EASE_IN })));
+    el.querySelectorAll(".a-head").forEach((h, i) => jobs.push(anim(h, [
+      { transform: "translateY(110%)" }, { transform: "translateY(0)" },
+    ], { duration: 650, delay: 300 + i * 90, easing: EASE_IN })));
+    const rows = el.querySelectorAll(".a-row");
+    rows.forEach((r, i) => jobs.push(anim(r, [
+      { transform: "translateX(-60px)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 },
+    ], { duration: 700, delay: 520 + i * 85, easing: EASE_IN })));
+    el.querySelectorAll(".a-fill").forEach((f, i) => {
+      const to = f.style.transform;
+      jobs.push(anim(f, [{ transform: "scaleX(0)" }, { transform: to }], { duration: 1000, delay: 800 + i * 70, easing: EASE_IN }));
+    });
+    el.querySelectorAll(".count").forEach((c, i) => countUp(c, 600 + i * 85));
+    await Promise.all(jobs);
+  }
+
+  async function animateOut(el) {
+    const rows = [...el.querySelectorAll(".a-row")].reverse();
+    const jobs = rows.map((r, i) => animOut(r, [
+      { transform: "translateX(0)", opacity: 1 }, { transform: "translateX(40px)", opacity: 0 },
+    ], { duration: 280, delay: i * 30, easing: EASE_OUT }));
+    el.querySelectorAll(".a-head").forEach((h) => jobs.push(animOut(h, [
+      { transform: "translateY(0)" }, { transform: "translateY(-110%)" },
+    ], { duration: 300, delay: 80, easing: EASE_OUT })));
+    const delay = Math.min(300, rows.length * 30) + 120;
+    jobs.push(animOut(el.querySelector(".panel"), [
+      { clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)" },
+    ], { duration: 520, delay, easing: EASE_WIPE }));
+    await Promise.all(jobs);
+    el.remove();
+  }
+
+  // ------------------------------------------------------------ state
+  function preload(el) {
+    const imgs = [...el.querySelectorAll("img")];
+    return Promise.race([
+      Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.addEventListener("error", r); })))),
+      new Promise((r) => setTimeout(r, 1200)),
+    ]);
+  }
+
+  function handle(state) {
+    if (state.seq === lastSeq) return;
+    lastSeq = state.seq;
+    chain = chain.then(async () => {
+      if (current) { const old = current; current = null; currentCue = null; await animateOut(old); }
+      if (state.action === "show" && state.graphic) {
+        const el = build(state.graphic);
+        currentCue = state.cueId || null;
+        el.style.visibility = "hidden";
+        stage.appendChild(el);
+        place(el, state.graphic.layout_pos);
+        await preload(el);
+        place(el, state.graphic.layout_pos);
+        el.style.visibility = "";
+        current = el;
+        await animateIn(el);
+      }
+    }).catch((e) => console.error(e));
+  }
+
+  async function loadConfig() {
+    try {
+      config = await (await fetch("/api/config")).json();
+      const root = document.documentElement.style;
+      if (config.accentColor) { root.setProperty("--accent", config.accentColor); const rgb = hexToRgb(config.accentColor); if (rgb) root.setProperty("--accent-rgb", rgb); }
+      if (config.mvpColor) { root.setProperty("--mvp", config.mvpColor); const rgb = hexToRgb(config.mvpColor); if (rgb) root.setProperty("--mvp-rgb", rgb); }
+    } catch (e) { /* server genstarter */ }
+  }
+
+  async function init() {
+    await loadConfig();
+    if (params.get("preview") === "1") return; // kontrolpanelets preview styres direkte
+    const connect = () => {
+      const es = new EventSource("/events?role=overlay");
+      es.addEventListener("state", (ev) => handle(JSON.parse(ev.data)));
+      es.addEventListener("config", () => loadConfig());
+      es.addEventListener("refresh", (ev) => {
+        const d = JSON.parse(ev.data);
+        if (current && d.cueId && d.cueId === currentCue && d.graphic) swapContent(d.graphic);
+      });
+      es.addEventListener("place", (ev) => {
+        const d = JSON.parse(ev.data);
+        if (current && d.cueId && d.cueId === currentCue) glide(current, d.layout, d.style);
+      });
+      es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+    };
+    connect();
+  }
+
+  /** Skifter indholdet i den viste grafik uden ind-animation (fx nyt spillerbillede). */
+  async function swapContent(g) {
+    const el = build(g);
+    el.style.visibility = "hidden";
+    stage.appendChild(el);
+    place(el, g.layout_pos);
+    await preload(el);
+    place(el, g.layout_pos);
+    if (!current) { el.remove(); return; }
+    el.style.visibility = "";
+    current.replaceWith(el);
+    current = el;
+  }
+  window.__swap = (g) => { if (current) swapContent(g); };
+
+  function glide(el, layout, style) {
+    el.style.transition = "left .35s cubic-bezier(.16,1,.3,1), top .35s cubic-bezier(.16,1,.3,1), transform .35s cubic-bezier(.16,1,.3,1)";
+    place(el, layout, style);
+    setTimeout(() => (el.style.transition = ""), 400);
+  }
+
+  // Bruges af kontrolpanelets preview/layout-editor
+  let previewSeq = 0;
+  window.__show = (g, cueId) => handle({ seq: "p" + (++previewSeq), action: "show", graphic: g, cueId });
+  window.__hide = () => handle({ seq: "p" + (++previewSeq), action: "hide" });
+  window.__place = (layout, style) => { if (current) place(current, layout, style); };
+  window.__bounds = () => {
+    if (!current) return null;
+    const r = current.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height, ow: current.offsetWidth, oh: current.offsetHeight };
+  };
+  window.__reloadConfig = loadConfig;
+  init();
+})();

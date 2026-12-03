@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerOverlay – Munk &amp; Dani</title>
+<link rel="icon" href="/asset/show-logo">
+<link rel="stylesheet" href="/static/control.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/asset/show-logo" alt="" id="brandLogo"><div>POWER<span>OVERLAY</span><small id="dataInfo">Henter data…</small></div></div>
+  <div class="top-right">
+    <div id="updBanner" class="upd" hidden>
+      <span id="updText">Ny version klar</span>
+      <button id="btnUpdate" class="primary sm">Opdatér nu</button>
+    </div>
+    <div id="onair" class="onair off"><i></i><span>KLAR</span></div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- VENSTRE: transport + preview/layout-editor -->
+  <section class="stagecol">
+    <div class="transport">
+      <button id="btnPrev" class="prev" title="Forrige">◀</button>
+      <button id="btnTake" class="take">TAKE <kbd id="kTake"></kbd></button>
+      <button id="btnNext" class="next">NÆSTE ▶ <kbd id="kNext"></kbd></button>
+      <button id="btnOut" class="out">OUT <kbd id="kOut"></kbd></button>
+    </div>
+
+    <div class="editor">
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-bg" id="previewBg"></div>
+        <iframe id="preview" src="/overlay?preview=1" title="Preview" tabindex="-1"></iframe>
+        <div class="layer" id="layer">
+          <div class="safe" id="safe"></div>
+          <div class="gl gv" id="guideV"></div>
+          <div class="gl gh" id="guideH"></div>
+          <div class="box" id="box"><span class="tag" id="boxTag"></span>
+            <i class="h nw" data-h="nw" title="Træk for at skalere"></i><i class="h ne" data-h="ne" title="Træk for at skalere"></i>
+            <i class="h sw" data-h="sw" title="Træk for at skalere"></i><i class="h se" data-h="se" title="Træk for at skalere"></i>
+            <i class="h e" data-h="e" title="Træk for at ændre bredden"></i><i class="h w" data-h="w" title="Træk for at ændre bredden"></i>
+          </div>
+        </div>
+        <div class="preview-label">PREVIEW · træk grafikken for at flytte den</div>
+      </div>
+
+      <div class="ltools" id="ltools">
+        <div class="lt-group">
+          <label>X <input type="number" id="lx" step="1"></label>
+          <label>Y <input type="number" id="ly" step="1"></label>
+          <label class="scale">Skala <input type="range" id="lsr" min="30" max="160" step="1"><input type="number" id="ls" min="30" max="160" step="1"><span>%</span></label>
+          <label>Rotation <input type="number" id="lr" min="-45" max="45" step="0.5"><span>°</span></label>
+          <label>Bredde <input type="number" id="lw" min="400" max="1900" step="10" placeholder="auto"><span>px</span></label>
+        </div>
+        <div class="lt-group">
+          <button class="ghost" id="bCenter" title="Centrér på skærmen">Centrér</button>
+          <button class="ghost" id="bReset" title="Nulstil position og skala">Nulstil</button>
+          <button class="ghost" id="bApplyType" title="Brug samme position og skala på alle grafikker af samme type">Brug på alle af typen</button>
+          <button class="ghost" id="bReplay" title="Afspil animationen igen">▶ Afspil</button>
+          <button class="lock" id="bLock">🔓 Lås</button>
+          <button class="ghost" id="bLockAll">Lås alle</button>
+        </div>
+        <details class="look" id="lookBox">
+          <summary>🎨 Tilpas udseende for denne grafik</summary>
+          <div class="look-grid">
+            <label>Baggrund <input type="range" id="sOpacity" min="40" max="100" step="1"><output id="oOpacity"></output></label>
+            <label>Sekundær tekst <input type="range" id="sText" min="80" max="150" step="1"><output id="oText"></output></label>
+            <label>Runde hjørner <input type="range" id="sRadius" min="0" max="32" step="1"><output id="oRadius"></output></label>
+            <label>Accentfarve <span class="acc"><input type="checkbox" id="sAccentOn"> egen <input type="color" id="sAccent"></span></label>
+            <label class="chk"><input type="checkbox" id="sHideLogo"> Skjul showets logo</label>
+            <label class="chk"><input type="checkbox" id="sHideSub"> Skjul undertekst</label>
+          </div>
+          <div class="lt-group">
+            <button class="ghost" id="bStyleReset">Nulstil udseende</button>
+            <button class="ghost" id="bStyleAll">Brug udseendet på alle grafikker</button>
+          </div>
+        </details>
+        <details class="look" id="photoBox" open hidden>
+          <summary>🖼 Spillerbilleder kun for denne grafik</summary>
+          <p class="hint" style="margin:8px 0">Skift et billede her, og så ændres det kun i denne grafik. Andre grafikker bruger stadig PowerStats-fotoet eller dit eget billede.</p>
+          <div class="ip-list" id="itemPhotos"></div>
+        </details>
+        <div class="lt-group small">
+          <label class="chk"><input type="checkbox" id="optGuides" checked> Hjælpelinjer</label>
+          <label class="chk"><input type="checkbox" id="optSnap" checked> Snap</label>
+          <button class="link" id="bBg">Vælg preview-baggrund…</button>
+          <button class="link" id="bBgClear" hidden>Fjern baggrund</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HØJRE: rundown / spillere / indstillinger -->
+  <section class="sidecol">
+    <nav class="tabs">
+      <button data-tab="rundown" class="active">Rundown</button>
+      <button data-tab="players">Spillere &amp; billeder</button>
+      <button data-tab="settings">Indstillinger</button>
+    </nav>
+
+    <div id="tab-rundown" class="tab active">
+      <ol id="rundown" class="rundown"></ol>
+      <details class="add" id="addBox">
+        <summary id="addSummary">+ Tilføj grafik</summary>
+        <form id="addForm">
+          <label>Type
+            <select name="type" id="fType">
+              <optgroup label="Faste">
+                <option value="top5">De 5 bedst ratede</option>
+                <option value="bottom5">De 5 dårligst ratede</option>
+                <option value="dropped3">De 3 der tabte mest rating mod grundspil</option>
+                <option value="stepped3">De 3 der steppede mest op</option>
+                <option value="mvp">Turneringens MVP</option>
+              </optgroup>
+              <optgroup label="Spillere">
+                <option value="player">Spillerfokus (stort kort)</option>
+                <option value="compare">Custom: vælg spillere og stats</option>
+                <option value="lower">Lower third (spiller nederst på skærmen)</option>
+              </optgroup>
+              <optgroup label="Hold og liga">
+                <option value="team">Hold i fokus (1–4 hold)</option>
+                <option value="custom">Rangliste på valgfri stat</option>
+                <option value="standings">Stillingen – POWER Ligaen</option>
+                <option value="bracket">Bracket – slutspillet</option>
+                <option value="podium">Podie (1., 2., 3. plads)</option>
+              </optgroup>
+              <optgroup label="Show">
+                <option value="topic">Emne-kort (segment-titel)</option>
+              </optgroup>
+            </select>
+          </label>
+
+          <label data-for="top5 bottom5 custom team lower">Data fra
+            <select name="source"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option></select>
+          </label>
+          <div data-for="mvp player" class="picker">
+            <label>Sektioner på kortet <span class="hint">(den første bestemmer placeringen "#x af y")</span></label>
+            <div class="checks one">
+              <label><input type="checkbox" name="secPlayoff" checked> Playoff stats (Ligaen Playoffs)</label>
+              <label><input type="checkbox" name="secLeague" checked> Grundspil stats (Ligaen)</label>
+              <label><input type="checkbox" name="secSeason"> Hele sæsonen (Ligaen + Playoffs)</label>
+              <label><input type="checkbox" name="showCompare"> Søjler: playoff mod grundspil</label>
+            </div>
+            <label>Placering i headeren ("#3 af 20 på rating …")
+              <select name="rankBy">
+                <option value="auto">Som første sektion</option>
+                <option value="playoff">Ligaen Playoffs</option>
+                <option value="league">Grundspillet</option>
+                <option value="season">Hele sæsonen</option>
+                <option value="none">Skjul placering</option>
+              </select>
+            </label>
+          </div>
+
+          <div data-for="podium" class="picker">
+            <label>Podie <span class="hint">(auto = ud fra bracketen)</span></label>
+            <div class="grid2">
+              <label>1. plads <select name="pod1" class="podsel"></select></label>
+              <label>2. plads <select name="pod2" class="podsel"></select></label>
+              <label>3. plads <select name="pod3" class="podsel"></select></label>
+            </div>
+          </div>
+          <label data-for="compare">Data fra
+            <select name="sourceC"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option><option value="both">Begge – liga → playoff</option></select>
+          </label>
+
+          <label data-for="mvp player lower">Spiller <select name="steamId" id="fPlayer"></select></label>
+
+          <div data-for="compare" class="picker">
+            <label>Spillere (op til 5)</label>
+            <div class="pick-row"><select id="fAddPlayer"></select><button type="button" class="ghost" id="bAddPlayer">Tilføj</button></div>
+            <div class="chips" id="playerChips"></div>
+          </div>
+
+          <div data-for="compare lower" class="picker">
+            <label>Statistikker <span class="hint" id="statHint"></span></label>
+            <div class="checks" id="statChecks"></div>
+          </div>
+
+          <div data-for="custom team standings" class="picker">
+            <label id="teamLabel">Hold</label>
+            <div class="checks teams" id="teamChecks"></div>
+          </div>
+
+          <div class="grid2" data-for="custom team">
+            <label>Statistik <select name="metric" id="fMetric"></select></label>
+            <label data-for="custom">Sortering <select name="dir"><option value="desc">Bedst først</option><option value="asc">Dårligst først</option></select></label>
+            <label>Antal spillere <input name="count" type="number" min="1" max="10" value="5"></label>
+          </div>
+
+          <label data-for="topic">Lille tekst over titlen <input name="kicker" type="text" placeholder="Næste emne"></label>
+          <div class="grid2">
+            <label>Overskrift <input name="title" type="text" placeholder="Standard-overskrift"></label>
+            <label>Undertekst <input name="subtitle" type="text" placeholder="Standard"></label>
+          </div>
+          <div class="grid2">
+            <label>Hotkey (valgfri) <input name="hotkey" class="hk" type="text" readonly placeholder="Klik og tryk en tast"></label>
+            <label>Auto-OUT efter (sek.) <input name="autoOut" type="number" min="0" max="600" placeholder="Aldrig"></label>
+          </div>
+          <div class="row-btns">
+            <button type="button" id="btnCancelEdit" class="ghost" hidden>Annullér</button>
+            <button type="button" id="btnPreviewNew" class="ghost">Preview</button>
+            <button type="submit" class="primary" id="btnSaveItem">Tilføj til rundown</button>
+          </div>
+        </form>
+      </details>
+    </div>
+
+    <div id="tab-players" class="tab">
+      <p class="hint">Spillerbilleder hentes automatisk fra PowerStats. Upload dit eget billede for at erstatte det – PNG med gennemsigtig baggrund ser bedst ud på MVP-kortet.</p>
+      <input id="playerSearch" type="search" placeholder="Søg spiller eller hold…">
+      <ul id="playerList" class="plist"></ul>
+    </div>
+
+    <div id="tab-settings" class="tab">
+      <form id="settingsForm" class="settings">
+        <h3>Hotkeys <span class="hint" id="hkStatus"></span></h3>
+        <p class="hint">Virker overalt i Windows – også når OBS eller spillet er i fokus. Klik i et felt og tryk tasten. Backspace rydder feltet.</p>
+        <div class="grid2">
+          <label>Næste i rundown <input name="hk_next" class="hk" type="text" readonly placeholder="–"></label>
+          <label>Forrige <input name="hk_prev" class="hk" type="text" readonly placeholder="–"></label>
+          <label>TAKE valgte <input name="hk_take" class="hk" type="text" readonly placeholder="–"></label>
+          <label>OUT <input name="hk_out" class="hk" type="text" readonly placeholder="–"></label>
+        </div>
+
+        <h3>Data</h3>
+        <label>Standard datakilde for nye grafikker
+          <select name="defaultSource"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen (grundspil)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option></select>
+        </label>
+
+        <h3>Grafik</h3>
+        <label>Event-titel <input name="eventTitle" type="text"></label>
+        <div class="grid2">
+          <label>Min. maps (playoff) <input name="minMaps" type="number" min="1" max="20"></label>
+          <label>Min. maps (ligaen) <input name="leagueMinMaps" type="number" min="1" max="30"></label>
+          <label>Standard-skala (%) <input name="defaultScale" type="number" min="30" max="160"></label>
+          <label>Accentfarve <input name="accentColor" type="color"></label>
+          <label>MVP-farve <input name="mvpColor" type="color"></label>
+        </div>
+
+        <h3>Logoer</h3>
+        <div class="logos">
+          <div class="logo-card">
+            <div class="thumb"><img id="thShow" alt=""></div>
+            <div><b>Showets logo</b><label class="chk"><input type="checkbox" name="showLogo"> Vis på grafikken</label>
+              <button type="button" class="link" data-asset="show-logo">Skift logo…</button></div>
+          </div>
+          <div class="logo-card">
+            <div class="thumb"><img id="thPs" alt="" src="/static/img/powerstats-logo.png"></div>
+            <div><b>PowerStats.dk</b><span class="hint">Vises altid nederst på grafikken (krav fra PowerStats)</span></div>
+          </div>
+        </div>
+
+        <h3>Opdateringer <span class="hint" id="verText"></span></h3>
+        <p class="hint">Appen henter nye versioner fra jeres private GitHub-repo. Adgangsnøglen skal kun have læseadgang til repo'et.</p>
+        <div class="grid2">
+          <label>GitHub-repo (ejer/navn) <input name="updateRepo" type="text" placeholder="brugernavn/poweroverlay"></label>
+          <label>Adgangsnøgle <input name="updateToken" type="password" placeholder="Uændret" autocomplete="off"></label>
+        </div>
+        <div class="row-btns" style="justify-content:flex-start">
+          <button type="button" class="ghost" id="btnCheckUpdate">Tjek for opdatering</button>
+          <span class="hint" id="updStatus" style="align-self:center;margin:0"></span>
+        </div>
+
+        <h3>PowerStats API</h3>
+        <label>API-nøgle <input name="apiKey" type="password" placeholder="Uændret" autocomplete="off"></label>
+        <button class="primary" type="submit">Gem indstillinger</button>
+      </form>
+
+      <div class="obs-help">
+        <h3>Opsætning i OBS</h3>
+        <p><b>Browser Source:</b> <code id="urlOverlay"></code></p>
+        <p>Sæt bredde <b>3840</b> og højde <b>2160</b> for den skarpeste grafik (4K-supersampling). Højreklik derefter på kilden → <i>Transformér → Tilpas til skærm</i>. 1920 × 1080 virker også.</p>
+        <p><b>Dock (valgfrit):</b> <code id="urlControl"></code></p>
+      </div>
+      <div class="data-info"><span id="dataInfo2">–</span><button id="btnRefresh" class="ghost">Hent data igen</button></div>
+    </div>
+  </section>
+</div>
+
+<input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+<div id="toast" class="toast"></div>
+
+<script src="/static/stats.js"></script>
+<script src="/static/control.js"></script>
+</body>
+</html>

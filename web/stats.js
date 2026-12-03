@@ -1,0 +1,490 @@
+/* Fælles statistik-logik for kontrolpanel og overlay. */
+(function (global) {
+  const pct = (a, b) => (b > 0 ? (a / b) * 100 : null);
+  const num = (v) => (v === undefined || v === null || Number.isNaN(v) ? null : v);
+
+  /** Normaliserer en spiller (playoff- eller liga-data) til et fladt objekt. */
+  function normalize(p, source) {
+    const team = p.team || {};
+    const openings = (p.openingKills || 0) + (p.openingDeaths || 0);
+    const hasMulti = p.threeK !== undefined && p.threeK !== null;
+    return {
+      source: source || "playoff",
+      steamId: String(p.steamId),
+      name: p.name,
+      team: team.name || "",
+      teamId: team.teamId || "",
+      logo: team.logo || "",
+      maps: p.maps || 0,
+      rounds: p.rounds || 0,
+      rating: num(p.rating),
+      regularRating: num(p.regularRating),
+      regularMaps: p.regularMaps || 0,
+      ratingDelta: p.regularMaps > 0 && p.regularRating != null && p.rating != null ? p.rating - p.regularRating : null,
+      kills: p.kills || 0,
+      deaths: p.deaths || 0,
+      assists: p.assists || 0,
+      kd: p.deaths > 0 ? p.kills / p.deaths : p.kills || 0,
+      kdDiff: (p.kills || 0) - (p.deaths || 0),
+      adr: num(p.adr),
+      regularAdr: num(p.regularAdr),
+      kast: num(p.kast),
+      hsPct: p.hsPct != null ? p.hsPct : pct(p.hsKills || 0, p.kills || 0),
+      swing: num(p.swing),
+      openingKills: p.openingKills || 0,
+      openingDeaths: p.openingDeaths || 0,
+      openingPct: p.openingPct != null ? p.openingPct : pct(p.openingKills || 0, openings),
+      multiKills: hasMulti ? (p.threeK || 0) + (p.fourK || 0) + (p.aces || 0) : null,
+      threeK: hasMulti ? p.threeK || 0 : null,
+      fourK: hasMulti ? p.fourK || 0 : null,
+      aces: hasMulti ? p.aces || 0 : null,
+      clutchesWon: p.clutchesWon || 0,
+      clutchesAttempted: p.clutchesAttempted || 0,
+      utilPerMap: p.utilPerMap != null ? p.utilPerMap : p.maps ? (p.utilityDamage || 0) / p.maps : null,
+      awpKills: p.awpKills || 0,
+      killsPerMap: p.maps ? (p.kills || 0) / p.maps : null,
+    };
+  }
+
+  /** Statistikker man kan vælge. lower: true = lavest er bedst. */
+  const METRICS = {
+    rating:        { label: "Rating 3.0", short: "RATING", fmt: "dec2" },
+    kd:            { label: "K/D", short: "K/D", fmt: "dec2" },
+    kdLine:        { label: "Kills-deaths", short: "K-D", fmt: "kd", sortKey: "kdDiff" },
+    adr:           { label: "ADR (skade pr. runde)", short: "ADR", fmt: "dec1" },
+    kast:          { label: "KAST %", short: "KAST", fmt: "pct1" },
+    hsPct:         { label: "Headshot %", short: "HS%", fmt: "pct0" },
+    swing:         { label: "Round Swing %", short: "SWING", fmt: "swing" },
+    openingPct:    { label: "Åbningsdueller vundet %", short: "ÅBNING %", fmt: "pct0" },
+    openingKills:  { label: "Åbningskills", short: "ÅBN. KILLS", fmt: "int" },
+    clutchesWon:   { label: "Clutches vundet", short: "CLUTCH", fmt: "int" },
+    kills:         { label: "Kills", short: "KILLS", fmt: "int" },
+    deaths:        { label: "Deaths", short: "DEATHS", fmt: "int", lower: true },
+    kdDiff:        { label: "K-D differens", short: "+/-", fmt: "signedInt" },
+    killsPerMap:   { label: "Kills pr. map", short: "K/MAP", fmt: "dec1" },
+    maps:          { label: "Maps spillet", short: "MAPS", fmt: "int" },
+    multiKills:    { label: "Multi-kills (3+ kills, kun playoff)", short: "MULTI", fmt: "int" },
+    aces:          { label: "Aces (kun playoff)", short: "ACES", fmt: "int" },
+    utilPerMap:    { label: "Utility-skade pr. map", short: "UTIL DMG", fmt: "dec1" },
+    awpKills:      { label: "AWP-kills", short: "AWP", fmt: "int" },
+    ratingDelta:   { label: "Playoff mod grundspil (rating)", short: "+/-", fmt: "delta", playoffOnly: true },
+  };
+
+  const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Hele sæsonen (Ligaen + Playoffs)", both: "Ligaen → Playoffs" };
+
+  /**
+   * Hele sæsonen = POWER Ligaens grundspil + playoff (sæson 33).
+   * Tællende stats lægges sammen; rating/ADR/swing vægtes efter runder og KAST efter maps
+   * (verificeret mod powerstats.dk's egne totaler).
+   */
+  function combineRaw(playoffRaw, leagueRaw) {
+    const byId = new Map();
+    (leagueRaw || []).forEach((p) => byId.set(String(p.steamId), { l: p }));
+    (playoffRaw || []).forEach((p) => { const e = byId.get(String(p.steamId)) || {}; e.p = p; byId.set(String(p.steamId), e); });
+    const sum = (a, b, k) => (a[k] || 0) + (b[k] || 0);
+    const weighted = (a, b, k, wk) => {
+      const wa = a[k] != null ? a[wk] || 0 : 0, wb = b[k] != null ? b[wk] || 0 : 0;
+      return wa + wb ? ((a[k] || 0) * wa + (b[k] || 0) * wb) / (wa + wb) : null;
+    };
+    return [...byId.values()].map(({ l, p }) => {
+      if (!l) return { ...p };
+      if (!p) return { ...l };
+      const out = { ...l, team: l.team || p.team };
+      for (const k of ["maps", "rounds", "kills", "deaths", "assists", "hsKills", "openingKills", "openingDeaths",
+        "clutchesWon", "clutchesAttempted", "awpKills"]) out[k] = sum(l, p, k);
+      // Samme metode som powerstats.dk (kontrolleret mod deres totaler):
+      // rating/ADR/swing vægtes efter runder; KAST, HS%, åbningsduel-% og util efter maps.
+      for (const k of ["rating", "adr", "swing"]) out[k] = weighted(l, p, k, "rounds");
+      for (const k of ["kast", "hsPct", "openingPct", "utilPerMap"]) out[k] = weighted(l, p, k, "maps");
+      delete out.threeK; delete out.fourK; delete out.aces;
+      out.regularRating = l.rating; out.regularMaps = l.maps;
+      return out;
+    });
+  }
+
+
+  function fmt(v, kind, p) {
+    if (kind === "kd" && p) return `${p.kills}-${p.deaths}`;
+    if (v == null || Number.isNaN(v)) return "–";
+    switch (kind) {
+      case "dec2": return v.toFixed(2);
+      case "dec1": return v.toFixed(1);
+      case "pct0": return Math.round(v) + "%";
+      case "pct1": return v.toFixed(1) + "%";
+      case "swing": return (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+      case "delta": return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(2);
+      case "signedInt": return (v > 0 ? "+" : "") + Math.round(v);
+      default: return String(Math.round(v));
+    }
+  }
+  const metricVal = (p, key) => (p ? p[(METRICS[key] && METRICS[key].sortKey) || key] : null);
+  const metricText = (p, key) => (p ? fmt(p[key], (METRICS[key] || {}).fmt || "dec2", p) : "–");
+
+  const eligible = (players, minMaps) => players.filter((p) => p.maps >= (minMaps || 1));
+  const by = (key, dir) => (a, b) => {
+    const av = a[key], bv = b[key];
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return dir === "asc" ? av - bv : bv - av;
+  };
+
+  function autoMvp(players, championName, minMaps) {
+    const pool = eligible(players, minMaps);
+    const champs = championName ? pool.filter((p) => p.team === championName) : [];
+    return (champs.length ? champs : pool).slice().sort(by("rating", "desc"))[0] || null;
+  }
+
+  function logoSrc(url) { return url ? "/logo?u=" + encodeURIComponent(url) : ""; }
+
+  /** Holdinfo (logo + stilling) ud fra navn. */
+  function teamInfo(name, ctx) {
+    const st = (ctx.standings || []).find((s) => s.team && s.team.name === name);
+    const anyP = (ctx.league || []).concat(ctx.players || []).find((p) => p.team === name);
+    const logo = (st && st.team.logo) || (anyP && anyP.logo) || "";
+    return { name, logo, logoSrc: logoSrc(logo), standing: st || null };
+  }
+
+  function allTeams(ctx) {
+    const names = new Set();
+    (ctx.standings || []).forEach((s) => s.team && names.add(s.team.name));
+    (ctx.players || []).forEach((p) => names.add(p.team));
+    (ctx.league || []).forEach((p) => names.add(p.team));
+    return [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, "da"));
+  }
+
+  function poolFor(source, ctx) {
+    if (source === "league") return ctx.league || [];
+    if (source === "season") return ctx.seasonPlayers && ctx.seasonPlayers.length ? ctx.seasonPlayers : ctx.players || [];
+    return ctx.players || [];
+  }
+  function minMapsFor(source, item, ctx) {
+    if (item.minMaps) return item.minMaps;
+    return source === "league" || source === "season" ? ctx.leagueMinMaps || 3 : ctx.minMaps || 2;
+  }
+  function findPlayer(id, source, ctx) {
+    const list = poolFor(source, ctx);
+    return list.find((p) => p.steamId === id) || null;
+  }
+  /** Alle spillere vi kender (til vælgere), med begge kilder flettet. */
+  function allPlayers(ctx) {
+    const map = new Map();
+    (ctx.league || []).forEach((p) => map.set(p.steamId, { steamId: p.steamId, name: p.name, team: p.team, league: p }));
+    (ctx.players || []).forEach((p) => {
+      const e = map.get(p.steamId) || { steamId: p.steamId, name: p.name, team: p.team };
+      e.playoff = p; map.set(p.steamId, e);
+    });
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "da"));
+  }
+
+  const kickerFor = (ctx, source) => {
+    const s = source === "league" ? "POWER Ligaen · Grundspil" : source === "season" ? "POWER Ligaen · Hele sæsonen" : source === "both" ? `${ctx.eventTitle || "POWER Ligaen"} · Liga + playoff` : ctx.eventTitle || "Playoff";
+    return `${s} · Sæson ${ctx.season}`;
+  };
+
+  /**
+   * Oversætter et rundown-element til en færdig grafik.
+   * ctx: { players, league, standings, overview, minMaps, leagueMinMaps, season, eventTitle }
+   */
+  function buildGraphic(item, ctx) {
+    const source = item.source || "playoff";
+    const minMaps = minMapsFor(source === "both" ? "playoff" : source, item, ctx);
+    const champion = ctx.overview && ctx.overview.champion ? ctx.overview.champion.name : null;
+    const row = (p, i, value, extra) => ({ rank: i + 1, player: p, value, ...extra });
+
+    switch (item.type) {
+      case "top5":
+      case "bottom5": {
+        const top = item.type === "top5";
+        const pool = eligible(poolFor(source, ctx), minMaps);
+        const list = pool.slice().sort(by("rating", top ? "desc" : "asc")).slice(0, item.count || 5);
+        return {
+          layout: "list", tone: top ? "good" : "bad", kicker: kickerFor(ctx, source),
+          title: item.title || (top ? "Bedst ratede spillere" : "Lavest ratede spillere"),
+          subtitle: item.subtitle || `Rating 3.0 · ${{ league: "grundspillet", season: "hele sæsonen (liga + playoff)" }[source] || "kun playoff-maps"}`, metricShort: "RATING",
+          rows: list.map((p, i) => row(p, i, fmt(p.rating, "dec2"))),
+          columns: ["K-D", "ADR", "KAST"], photos: false,
+        };
+      }
+      case "dropped3":
+      case "stepped3": {
+        const up = item.type === "stepped3";
+        const pool = eligible(ctx.players || [], minMaps);
+        const list = pool.filter((p) => p.ratingDelta != null)
+          .sort(by("ratingDelta", up ? "desc" : "asc")).slice(0, item.count || 3);
+        return {
+          layout: "delta", tone: up ? "good" : "bad", kicker: kickerFor(ctx, "playoff"),
+          title: item.title || (up ? "Steppede op i playoffen" : "Største fald i playoffen"),
+          subtitle: item.subtitle || "Rating 3.0 · playoff mod grundspil",
+          rows: list.map((p, i) => row(p, i, fmt(p.ratingDelta, "delta"), {
+            playoff: fmt(p.rating, "dec2"), regular: fmt(p.regularRating, "dec2"),
+            pPlayoff: p.rating, pRegular: p.regularRating,
+          })),
+        };
+      }
+      case "mvp":
+      case "player": {
+        const mvp = item.type === "mvp";
+        // sektioner på kortet: playoff, grundspil og/eller hele sæsonen
+        let secs = Array.isArray(item.sections) && item.sections.length ? item.sections.slice() : ["playoff", "league"];
+        const id = item.steamId || null;
+        let p = null;
+        if (id) p = findPlayer(id, secs[0], ctx) || findPlayer(id, "playoff", ctx) || findPlayer(id, "league", ctx);
+        if (!p && mvp) {
+          const asrc = item.autoBy || "season";
+          p = autoMvp(poolFor(asrc, ctx), champion, minMapsFor(asrc, item, ctx));
+        }
+        if (!p) return null;
+        const data = { playoff: findPlayer(p.steamId, "playoff", ctx), league: findPlayer(p.steamId, "league", ctx), season: findPlayer(p.steamId, "season", ctx) };
+        secs = secs.filter((k) => data[k]);
+        if (!secs.length) secs = ["playoff", "league", "season"].filter((k) => data[k]).slice(0, 1);
+        // placeringen i headeren kan vælges uafhængigt af sektionerne
+        const first = item.rankBy && !["auto", "none"].includes(item.rankBy) ? item.rankBy : secs[0];
+        const pool = eligible(poolFor(first, ctx), minMapsFor(first, item, ctx));
+        const rank = pool.slice().sort(by("rating", "desc")).findIndex((x) => x.steamId === p.steamId) + 1;
+        const TITLES = { playoff: "Playoff stats", league: "Grundspil stats", season: "Hele sæsonen" };
+        const sections = secs.map((k, i) => {
+          const d = data[k];
+          return {
+            key: k, title: TITLES[k],
+            sub: `${d.maps} maps · åbninger ${d.openingKills}-${d.openingDeaths} · ${d.clutchesWon} clutches${d.multiKills != null ? ` · ${d.multiKills} multi-kills` : ""}`,
+            tiles: [
+              { label: "RATING 3.0", value: fmt(d.rating, "dec2"), big: i === 0 },
+              { label: "K-D", value: `${d.kills}-${d.deaths}` },
+              { label: "ADR", value: fmt(d.adr, "dec1") },
+              { label: "KAST", value: fmt(d.kast, "pct1") },
+              { label: "HS%", value: fmt(d.hsPct, "pct0") },
+              { label: "SWING", value: fmt(d.swing, "swing") },
+            ],
+          };
+        });
+        const pp = data.playoff, lp = data.league;
+        const cmpOk = item.showCompare && pp && lp && pp.rating != null && lp.rating != null;
+        const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[first];
+        return {
+          layout: "card", tone: mvp ? "mvp" : "focus", kicker: `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
+          title: item.title || (mvp ? "Turneringens MVP" : "Spillerfokus"),
+          subtitle: item.subtitle || "",
+          player: p,
+          rankText: item.rankBy === "none" ? "" : rank > 0 ? `#${rank} af ${pool.length} på rating · ${srcWord}` : "",
+          champion: mvp && champion && p.team === champion,
+          sections,
+          compare: !cmpOk ? null : {
+            playoff: pp.rating, regular: lp.rating,
+            playoffText: fmt(pp.rating, "dec2"), regularText: fmt(lp.rating, "dec2"),
+            deltaText: fmt(pp.rating - lp.rating, "delta"), delta: pp.rating - lp.rating,
+          },
+        };
+      }
+      case "custom": {
+        const key = METRICS[item.metric] ? item.metric : "rating";
+        const m = METRICS[key];
+        const src = m.playoffOnly ? "playoff" : ["league", "season"].includes(source) ? source : "playoff";
+        let list = eligible(poolFor(src, ctx), minMapsFor(src, item, ctx));
+        const teams = item.teams && item.teams.length ? item.teams : item.team ? [item.team] : [];
+        if (teams.length) list = list.filter((p) => teams.includes(p.team));
+        const sk = m.sortKey || key;
+        const dir = item.dir === "asc" ? "asc" : m.lower ? "asc" : "desc";
+        list = list.filter((p) => p[sk] != null).sort(by(sk, dir))
+          .slice(0, Math.max(1, Math.min(10, item.count || 5)));
+        if (key === "ratingDelta") {
+          return {
+            layout: "delta", tone: item.dir === "asc" ? "bad" : "good", kicker: kickerFor(ctx, "playoff"),
+            title: item.title || m.label, subtitle: item.subtitle || "Playoff mod grundspil",
+            rows: list.map((p, i) => row(p, i, fmt(p.ratingDelta, "delta"), {
+              playoff: fmt(p.rating, "dec2"), regular: fmt(p.regularRating, "dec2"),
+              pPlayoff: p.rating, pRegular: p.regularRating,
+            })),
+          };
+        }
+        return {
+          layout: "list", tone: item.dir === "asc" ? "bad" : "good", kicker: kickerFor(ctx, src),
+          title: item.title || m.label,
+          subtitle: item.subtitle || `${teams.length ? teams.join(" · ") + " · " : ""}${{ league: "Grundspillet", season: "Hele sæsonen" }[src] || "Kun playoff-maps"}`,
+          metricShort: m.short,
+          rows: list.map((p, i) => row(p, i, metricText(p, key))),
+          columns: key === "rating" ? ["K-D", "ADR", "KAST"] : ["RATING", "K-D", "ADR"], photos: false,
+        };
+      }
+      case "compare": {
+        const ids = (item.players || []).slice(0, 5);
+        const stats = (item.stats && item.stats.length ? item.stats : ["rating", "kdLine", "adr", "kast", "hsPct", "openingPct"]).slice(0, 8);
+        const both = source === "both";
+        const cols = ids.map((id) => {
+          const pl = findPlayer(id, "playoff", ctx), ll = findPlayer(id, "league", ctx);
+          const sl = findPlayer(id, "season", ctx);
+          const main = source === "league" ? ll : source === "season" ? sl : pl || ll;
+          return main ? { player: main, playoff: pl, league: ll, season: sl } : null;
+        }).filter(Boolean);
+        if (!cols.length) return null;
+        const rows = stats.filter((k) => METRICS[k]).map((k) => {
+          const m = METRICS[k];
+          const cells = cols.map((c) => {
+            if (both) {
+              const a = c.league, b = c.playoff;
+              const va = metricVal(a, k), vb = metricVal(b, k);
+              const d = va != null && vb != null && k !== "kdLine" ? vb - va : null;
+              return { a: metricText(a, k), b: metricText(b, k), up: d == null ? null : (m.lower ? d < 0 : d > 0), sort: vb };
+            }
+            const p = source === "league" ? c.league : source === "season" ? c.season : c.playoff;
+            return { v: metricText(p, k), sort: metricVal(p, k) };
+          });
+          // marker bedste værdi i rækken
+          const vals = cells.map((c) => c.sort).filter((v) => v != null);
+          if (cols.length > 1 && vals.length > 1) {
+            const best = m.lower ? Math.min(...vals) : Math.max(...vals);
+            if (vals.filter((v) => v === best).length === 1) cells.forEach((c) => (c.best = c.sort === best));
+          }
+          return { label: m.short, cells };
+        });
+        const versus = cols.length === 2;
+        return {
+          layout: "compare", tone: "focus", kicker: kickerFor(ctx, source),
+          title: item.title || (versus ? `${cols[0].player.name} vs ${cols[1].player.name}` : cols.length === 1 ? cols[0].player.name : "Spillersammenligning"),
+          subtitle: item.subtitle || (both ? "Ligaen (grundspil) → playoff" : SOURCES[source]),
+          both, versus,
+          columns: cols.map((c) => ({ player: c.player })),
+          rows,
+        };
+      }
+      case "team": {
+        const names = (item.teams || []).slice(0, 4);
+        if (!names.length) return null;
+        const src = ["league", "season"].includes(source) ? source : "playoff";
+        const key = METRICS[item.metric] ? item.metric : "rating";
+        const m = METRICS[key];
+        const teams = names.map((n) => {
+          const info = teamInfo(n, ctx);
+          let roster = poolFor(src, ctx).filter((p) => p.team === n);
+          if (!roster.length && src === "playoff") roster = poolFor("league", ctx).filter((p) => p.team === n);
+          roster = roster.slice().sort(by(m.sortKey || key, m.lower ? "asc" : "desc")).slice(0, item.count || 5);
+          const avg = (k) => {
+            const xs = roster.map((p) => p[k]).filter((v) => v != null);
+            return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+          };
+          const s = info.standing;
+          return {
+            name: n, logoSrc: info.logoSrc,
+            standing: s ? { rank: s.rank, record: `${s.wins}-${s.losses}`, points: s.points, rd: s.roundDifference } : null,
+            avgRating: fmt(avg("rating"), "dec2"), avgAdr: fmt(avg("adr"), "dec1"),
+            champion: champion === n,
+            roster: roster.map((p) => ({ player: p, value: metricText(p, key) })),
+          };
+        });
+        return {
+          layout: "teams", tone: "focus", kicker: kickerFor(ctx, src),
+          title: item.title || (teams.length === 2 ? `${teams[0].name} vs ${teams[1].name}` : teams.length === 1 ? teams[0].name : "Hold i fokus"),
+          subtitle: item.subtitle || `${m.label} · ${{ league: "grundspillet", season: "hele sæsonen" }[src] || "playoff"}`,
+          metricShort: m.short, teams,
+        };
+      }
+      case "standings": {
+        const rows = (ctx.standings || []).map((s) => ({
+          rank: s.rank, name: s.team.name, logoSrc: logoSrc(s.team.logo),
+          played: s.gamesPlayed, wins: s.wins, losses: s.losses, points: s.points,
+          rd: s.roundDifference > 0 ? "+" + s.roundDifference : String(s.roundDifference ?? ""),
+          hl: (item.teams || []).includes(s.team.name),
+        }));
+        if (!rows.length) return null;
+        return {
+          layout: "table", tone: "focus", kicker: `POWER Ligaen · Sæson ${ctx.season}`,
+          title: item.title || "POWER Ligaen", subtitle: item.subtitle || "Stillingen · hele grundspillet",
+          rows, cut: item.cut || 4,
+        };
+      }
+      case "lower": {
+        const src = ["league", "season"].includes(source) ? source : "playoff";
+        const p = item.steamId ? findPlayer(item.steamId, src, ctx) || findPlayer(item.steamId, src === "league" ? "playoff" : "league", ctx) : null;
+        if (!p) return null;
+        const stats = (item.stats && item.stats.length ? item.stats : ["rating", "kdLine", "adr"]).slice(0, 4);
+        return {
+          layout: "lower", tone: "focus", player: p,
+          kicker: item.title || ({ league: "Grundspillet", season: "Hele sæsonen" }[p.source] || "Playoff") + ` · Sæson ${ctx.season}`,
+          stats: stats.filter((k) => METRICS[k]).map((k) => ({ label: METRICS[k].short, value: metricText(p, k) })),
+        };
+      }
+      case "bracket": {
+        const br = ctx.overview && ctx.overview.bracket;
+        if (!br || !br.sections || !br.sections.length) return null;
+        const team = (t) => (t ? { name: t.name, logoSrc: logoSrc(t.logo), id: t.teamId } : { name: "TBD", logoSrc: "", id: null });
+        const sec = (k) => (br.sections.find((x) => x.key === k) || { rounds: [] }).rounds;
+        const conv = (r) => r.matches.map((m) => ({
+          t1: team(m.team1), t2: team(m.team2), s1: m.score1 ?? "", s2: m.score2 ?? "",
+          w: m.winnerId && m.team1 && m.winnerId === m.team1.teamId ? 1 : m.winnerId && m.team2 && m.winnerId === m.team2.teamId ? 2 : 0,
+        }));
+        const wb = sec("winners"), lb = sec("losers"), gf = sec("grandFinal");
+        return {
+          layout: "bracket", tone: "focus", kicker: `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
+          title: item.title || "POWER Ligaen Slutspil", subtitle: item.subtitle || "",
+          winners: wb.map((r, i) => ({ name: `WB Runde ${i + 1}`, matches: conv(r) })),
+          losers: lb.map((r, i) => ({ name: `LB Runde ${i + 1}`, matches: conv(r) })),
+          final: gf.length ? { name: "Grand Final", matches: conv(gf[gf.length - 1]) } : null,
+          champion,
+        };
+      }
+      case "podium": {
+        const auto = podiumFromBracket(ctx);
+        const names = [0, 1, 2].map((i) => (item.podium && item.podium[i]) || auto[i]).filter(Boolean);
+        if (!names.length) return null;
+        return {
+          layout: "podium", tone: "mvp", kicker: `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
+          title: item.title || "Podiet", subtitle: item.subtitle || "",
+          places: names.map((n, i) => ({ place: i + 1, ...teamInfo(n, ctx) })),
+        };
+      }
+      case "topic": {
+        return {
+          layout: "topic", tone: "focus", kicker: item.kicker || "Næste emne",
+          title: item.title || "Emne", subtitle: item.subtitle || "", noData: true,
+        };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** 1., 2. og 3. plads ud fra bracketen: finalevinder, finaletaber, taber af sidste LB-kamp. */
+  function podiumFromBracket(ctx) {
+    const br = ctx.overview && ctx.overview.bracket;
+    if (!br || !br.sections) return [];
+    const rounds = (k) => (br.sections.find((x) => x.key === k) || { rounds: [] }).rounds;
+    const res = (m) => {
+      if (!m || !m.winnerId || !m.team1 || !m.team2) return null;
+      const w = m.winnerId === m.team1.teamId ? m.team1 : m.team2;
+      return { w: w.name, l: (w === m.team1 ? m.team2 : m.team1).name };
+    };
+    const gf = rounds("grandFinal"), lb = rounds("losers");
+    const fin = gf.length ? res(gf[gf.length - 1].matches[0]) : null;
+    const lbf = lb.length ? res(lb[lb.length - 1].matches[0]) : null;
+    return [fin && fin.w, fin && fin.l, lbf && lbf.l].filter(Boolean);
+  }
+
+  function columnValue(p, col) {
+    switch (col) {
+      case "K-D": return `${p.kills}-${p.deaths}`;
+      case "ADR": return fmt(p.adr, "dec1");
+      case "KAST": return fmt(p.kast, "pct0");
+      case "RATING": return fmt(p.rating, "dec2");
+      default: return "";
+    }
+  }
+
+  const TYPE_LABELS = {
+    top5: "Top 5 rating",
+    bottom5: "Bund 5 rating",
+    dropped3: "3 største fald",
+    stepped3: "3 steppede op",
+    mvp: "MVP",
+    player: "Spillerfokus",
+    custom: "Rangliste",
+    compare: "Spillere",
+    team: "Hold i fokus",
+    standings: "Ligatabel",
+    lower: "Lower third",
+    topic: "Emne-kort",
+    bracket: "Bracket",
+    podium: "Podie",
+  };
+
+  global.PS = { podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
+})(window);

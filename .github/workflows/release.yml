@@ -1,0 +1,62 @@
+# Bygger PowerOverlay.exe på en Windows-maskine hos GitHub og lægger den ud som Release,
+# hver gang der pushes et versions-tag (fx v3.8.0). Appen henter derefter opdateringen selv.
+name: Byg og udgiv
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer værktøjer
+        run: python -m pip install --upgrade pip pyinstaller pywebview
+
+      - name: Sæt versionsnummer fra tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          (Get-Content server.py -Raw -Encoding utf8) -replace 'VERSION = "[^"]+"', "VERSION = `"$v`"" | Set-Content server.py -Encoding utf8 -NoNewline
+          Select-String -Path server.py -Pattern '^VERSION'
+
+      - name: Byg exe
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PowerOverlay
+          --icon web/img/app.ico --add-data "web;web"
+          --hidden-import hotkeys --hidden-import updater server.py
+
+      - name: Hurtig test (programmet kan starte)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/PowerOverlay.exe -ArgumentList "--no-window","--log" -PassThru
+          Start-Sleep -Seconds 8
+          $ok = $false
+          try { $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8787/api/config -TimeoutSec 5; $ok = $r.StatusCode -eq 200 } catch {}
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Get-Content dist/data/powerOverlay.log -ErrorAction SilentlyContinue; throw "Programmet svarede ikke" }
+
+      - name: Udgiv release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PowerOverlay.exe
+          generate_release_notes: true
+
+      - name: Gem exe (manuel kørsel)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerOverlay
+          path: dist/PowerOverlay.exe
