@@ -91,10 +91,10 @@
     formGood:      { label: "God dag (form)", short: "GOD DAG", fmt: "dec2" },
   };
 
-  const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Hele sæsonen (Ligaen + Playoffs)", both: "Ligaen → Playoffs" };
+  const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Ligaen + Playoffs", both: "Ligaen → Playoffs" };
 
   /**
-   * Hele sæsonen = POWER Ligaens grundspil + playoff (sæson 33).
+   * Ligaen + Playoffs = POWER Ligaens grundspil + Ligaen Playoffs (sæson 33). Andre kampe tæller aldrig.
    * Tællende stats lægges sammen; rating/ADR/swing vægtes efter runder og KAST efter maps
    * (verificeret mod powerstats.dk's egne totaler).
    */
@@ -200,7 +200,7 @@
   }
 
   const kickerFor = (ctx, source) => {
-    const s = source === "league" ? "POWER Ligaen · Grundspil" : source === "season" ? "POWER Ligaen · Hele sæsonen" : source === "both" ? `${ctx.eventTitle || "POWER Ligaen"} · Liga + playoff` : ctx.eventTitle || "Playoff";
+    const s = source === "league" ? "POWER Ligaen · Grundspil" : source === "season" ? "POWER Ligaen · Ligaen + Playoffs" : source === "both" ? `${ctx.eventTitle || "POWER Ligaen"} · Liga + playoff` : ctx.eventTitle || "Playoff";
     return `${s} · Sæson ${ctx.season}`;
   };
 
@@ -223,7 +223,7 @@
         return {
           layout: "list", tone: top ? "good" : "bad", kicker: kickerFor(ctx, source),
           title: item.title || (top ? "Bedst ratede spillere" : "Lavest ratede spillere"),
-          subtitle: item.subtitle || `Rating 3.0 · ${{ league: "grundspillet", season: "hele sæsonen (liga + playoff)" }[source] || "kun playoff-maps"}`, metricShort: "RATING",
+          subtitle: item.subtitle || `Rating 3.0 · ${{ league: "grundspillet", season: "Ligaen + Playoffs" }[source] || "kun playoff-maps"}`, metricShort: "RATING",
           rows: list.map((p, i) => row(p, i, fmt(p.rating, "dec2"))),
           columns: ["K-D", "ADR", "KAST"], photos: false,
         };
@@ -247,7 +247,7 @@
       case "mvp":
       case "player": {
         const mvp = item.type === "mvp";
-        // sektioner på kortet: playoff, grundspil og/eller hele sæsonen
+        // sektioner på kortet: playoff, grundspil og/eller Ligaen + Playoffs
         let secs = Array.isArray(item.sections) && item.sections.length ? item.sections.slice() : ["playoff", "league"];
         const id = item.steamId || null;
         let p = null;
@@ -264,7 +264,7 @@
         const first = item.rankBy && !["auto", "none"].includes(item.rankBy) ? item.rankBy : secs[0];
         const pool = eligible(poolFor(first, ctx), minMapsFor(first, item, ctx));
         const rank = pool.slice().sort(by("rating", "desc")).findIndex((x) => x.steamId === p.steamId) + 1;
-        const TITLES = { playoff: "Playoff stats", league: "Grundspil stats", season: "Hele sæsonen" };
+        const TITLES = { playoff: "Playoff stats", league: "Grundspil stats", season: "Ligaen + Playoffs stats" };
         const formSrc = item.formSource || "playoff";
         const fd = item.showForm ? findPlayer(p.steamId, formSrc, ctx) : null;
         const formSec = fd && fd.formMaps ? [{
@@ -297,7 +297,7 @@
         sections.push(...formSec);
         const pp = data.playoff, lp = data.league;
         const cmpOk = item.showCompare && pp && lp && pp.rating != null && lp.rating != null;
-        const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[first];
+        const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Ligaen + Playoffs" }[first];
         return {
           layout: "card", tone: mvp ? "mvp" : "focus", kicker: `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
           title: item.title || (mvp ? "Turneringens MVP" : "Spillerfokus"),
@@ -337,7 +337,7 @@
         return {
           layout: "list", tone: item.dir === "asc" ? "bad" : "good", kicker: kickerFor(ctx, src),
           title: item.title || m.label,
-          subtitle: item.subtitle || `${teams.length ? teams.join(" · ") + " · " : ""}${{ league: "Grundspillet", season: "Hele sæsonen" }[src] || "Kun playoff-maps"}`,
+          subtitle: item.subtitle || `${teams.length ? teams.join(" · ") + " · " : ""}${{ league: "Grundspillet", season: "Ligaen + Playoffs" }[src] || "Kun playoff-maps"}`,
           metricShort: m.short,
           rows: list.map((p, i) => row(p, i, metricText(p, key))),
           columns: key === "rating" ? ["K-D", "ADR", "KAST"] : ["RATING", "K-D", "ADR"], photos: false,
@@ -411,7 +411,7 @@
         return {
           layout: "teams", tone: "focus", kicker: kickerFor(ctx, src),
           title: item.title || (teams.length === 2 ? `${teams[0].name} vs ${teams[1].name}` : teams.length === 1 ? teams[0].name : "Hold i fokus"),
-          subtitle: item.subtitle || `${m.label} · ${{ league: "grundspillet", season: "hele sæsonen" }[src] || "playoff"}`,
+          subtitle: item.subtitle || `${m.label} · ${{ league: "grundspillet", season: "Ligaen + Playoffs" }[src] || "playoff"}`,
           metricShort: m.short, teams,
         };
       }
@@ -436,7 +436,7 @@
         const stats = (item.stats && item.stats.length ? item.stats : ["rating", "kdLine", "adr"]).slice(0, 4);
         return {
           layout: "lower", tone: "focus", player: p,
-          kicker: item.title || ({ league: "Grundspillet", season: "Hele sæsonen" }[p.source] || "Playoff") + ` · Sæson ${ctx.season}`,
+          kicker: item.title || ({ league: "Grundspillet", season: "Ligaen + Playoffs" }[p.source] || "Playoff") + ` · Sæson ${ctx.season}`,
           stats: stats.filter((k) => METRICS[k]).map((k) => ({ label: METRICS[k].short, value: metricText(p, k) })),
         };
       }

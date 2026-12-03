@@ -47,7 +47,7 @@ Kontrolpanelet kan også dokkes direkte i OBS: Docks → Custom Browser Docks �
 |---|---|
 | De 5 bedst/dårligst ratede | Viser kun holdlogoer. Kan bruge playoff- eller ligadata. |
 | Største fald / steppede op | Viser spillerbillede (ansigtet) ved siden af holdlogoet. |
-| Turneringens MVP / Spillerfokus | Stort kort hvor spilleren står foran holdlogoet. Sektionerne **Playoff stats** og **Grundspil stats** vises som standard. Placeringen i headeren ("#2 af 47 · Hele sæsonen") kan vælges for sig. **Hele sæsonen** og søjlerne "playoff mod grundspil" kan slås til. |
+| Turneringens MVP / Spillerfokus | Stort kort hvor spilleren står foran holdlogoet. Sektionerne **Playoff stats** og **Grundspil stats** vises som standard. Placeringen i headeren ("#2 af 47 · Ligaen + Playoffs") kan vælges for sig. **Ligaen + Playoffs** og søjlerne "playoff mod grundspil" kan slås til. |
 | Custom: vælg spillere og stats | Op til 5 spillere og op til 8 stats. Data fra **Playoff**, **Ligaen** eller **Begge**. Begge viser liga → playoff med pil op eller ned. Ved 2 spillere vises de som "VS". |
 | Hold i fokus | 1–4 hold. Viser logo, placering, record, gennemsnit og trup med valgfri stat. |
 | Rangliste | Vælg en stat, antal spillere og evt. et eller flere hold. Playoff eller liga. |
@@ -61,9 +61,9 @@ Kontrolpanelet kan også dokkes direkte i OBS: Docks → Custom Browser Docks �
 **Datakilder** (vælges pr. grafik; standard sættes under Indstillinger → Data):
 - **Ligaen Playoffs** er standard, da det er end of season.
 - **Ligaen** er grundspillet i POWER Ligaen, sæson 33.
-- **Hele sæsonen** er Ligaen + Ligaen Playoffs. Kvalifikationskampe er ikke med.
+- **Ligaen + Playoffs** er de to lagt sammen. Kun kampe fra Ligaen og Ligaen Playoffs tæller. Kvalifikation, andre divisioner og "Alle kampe" tæller aldrig med.
 
-Sådan hentes data: Programmet går fra stillingen på powerstats.dk til hvert holds side og videre til hver spiller i truppen. For hver spiller hentes fanerne *Ligaen* og *Playoff · Ligaen*, ligesom de står på spillerens side. Hele sæsonen regnes sammen på samme måde som PowerStats gør:
+Sådan hentes data: Programmet går fra stillingen på powerstats.dk til hvert holds side og videre til hver spiller i truppen. For hver spiller hentes fanerne *Ligaen* og *Playoff · Ligaen*, ligesom de står på spillerens side. Ligaen + Playoffs regnes sammen på samme måde som PowerStats gør:
 - kills, deaths osv. lægges sammen
 - rating, ADR og swing vægtes efter runder
 - KAST vægtes efter maps

@@ -87,14 +87,14 @@
     const pl = item.steamId ? PS.allPlayers(ctx()).find((p) => p.steamId === item.steamId) : null;
     let sub = "";
     const secTxt = (it) => (it.sections && it.sections.length ? it.sections : ["playoff", "league"])
-      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Sæson" }[k])).join(" + ") + (it.showForm ? " + Form" : "");
+      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Liga+Playoff" }[k])).join(" + ") + (it.showForm ? " + Form" : "");
     if (item.type === "lower") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + src;
     else if (item.type === "form") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + ` · ${PS.SOURCES[item.source || "playoff"]}${item.lastN ? ` · seneste ${item.lastN}` : ""}`;
     else if (item.type === "player") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + " · " + secTxt(item);
     else if (item.type === "mvp") {
       const g = S.players.length ? resolve(item) : null;
       const who = g && g.player ? `${item.steamId ? "" : "Auto: "}${g.player.name} (${g.player.team})` : "";
-      sub = who + " · " + secTxt(item) + (item.rankBy && item.rankBy !== "auto" ? ` · placering: ${{ playoff: "playoff", league: "grundspil", season: "sæson", none: "skjult" }[item.rankBy]}` : "");
+      sub = who + " · " + secTxt(item) + (item.rankBy && item.rankBy !== "auto" ? ` · placering: ${{ playoff: "playoff", league: "grundspil", season: "liga+playoff", none: "skjult" }[item.rankBy]}` : "");
     } else if (item.type === "custom") {
       const m = PS.METRICS[item.metric];
       sub = `${m ? m.label : item.metric} · ${item.count || 5}${(item.teams || []).length ? " · " + item.teams.join(", ") : ""}${src}`;

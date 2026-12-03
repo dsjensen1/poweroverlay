@@ -142,17 +142,17 @@
           </label>
 
           <label data-for="top5 bottom5 custom team lower form">Data fra
-            <select name="source"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option></select>
+            <select name="source"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Ligaen + Ligaen Playoffs</option></select>
           </label>
           <div data-for="mvp player" class="picker">
             <label>Sektioner på kortet <span class="hint">(den første bestemmer placeringen "#x af y")</span></label>
             <div class="checks one">
               <label><input type="checkbox" name="secPlayoff" checked> Playoff stats (Ligaen Playoffs)</label>
               <label><input type="checkbox" name="secLeague" checked> Grundspil stats (Ligaen)</label>
-              <label><input type="checkbox" name="secSeason"> Hele sæsonen (Ligaen + Playoffs)</label>
+              <label><input type="checkbox" name="secSeason"> Ligaen + Playoffs (samlet)</label>
               <label><input type="checkbox" name="showCompare"> Søjler: playoff mod grundspil</label>
               <label><input type="checkbox" name="showForm"> Form og stabilitet (dårlig / normal / god dag) fra
-                <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Hele sæsonen</option></select></label>
+                <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Ligaen + Playoffs</option></select></label>
             </div>
           </div>
           <div data-for="mvp player form" class="picker">
@@ -166,7 +166,7 @@
                 <option value="auto">Som første sektion</option>
                 <option value="playoff">Ligaen Playoffs</option>
                 <option value="league">Grundspillet</option>
-                <option value="season">Hele sæsonen</option>
+                <option value="season">Ligaen + Playoffs</option>
                 <option value="none">Skjul placering</option>
               </select>
             </label>
@@ -181,7 +181,7 @@
             </div>
           </div>
           <label data-for="compare">Data fra
-            <select name="sourceC"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option><option value="both">Begge – liga → playoff</option></select>
+            <select name="sourceC"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Ligaen + Ligaen Playoffs</option><option value="both">Begge – liga → playoff</option></select>
           </label>
 
           <label data-for="mvp player lower form">Spiller <select name="steamId" id="fPlayer"></select></label>
@@ -247,8 +247,9 @@
         </div>
 
         <h3>Data</h3>
+        <p class="hint">Programmet bruger kun kampe fra <b>Ligaen</b> og <b>Ligaen Playoffs</b> (fanerne "Ligaen" og "Playoff · Ligaen" på powerstats.dk). Kvalifikation, andre divisioner og "Alle kampe" tæller aldrig med.</p>
         <label>Standard datakilde for nye grafikker
-          <select name="defaultSource"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen (grundspil)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option></select>
+          <select name="defaultSource"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen (grundspil)</option><option value="season">Ligaen + Ligaen Playoffs</option></select>
         </label>
 
         <h3>Grafik</h3>
