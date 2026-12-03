@@ -5,7 +5,13 @@ name: Byg og udgiv
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -52,7 +58,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/PowerOverlay.exe
-          generate_release_notes: true
+          tag_name: ${{ github.ref_name }}
+          overwrite_files: true
 
       - name: Gem exe (manuel kørsel)
         if: "!startsWith(github.ref, 'refs/tags/v')"
