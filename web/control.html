@@ -154,7 +154,14 @@
               <label><input type="checkbox" name="showForm"> Form og stabilitet (dårlig / normal / god dag) fra
                 <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Hele sæsonen</option></select></label>
             </div>
-            <label>Placering i headeren ("#3 af 20 på rating …")
+          </div>
+          <div data-for="mvp player form" class="picker">
+            <label>Form og stabilitet – visning</label>
+            <div class="checks one">
+              <label><input type="checkbox" name="formBars"> Vis søjler med rating pr. map (op/ned fra 1.00)</label>
+              <label><input type="checkbox" name="formNote" checked> Vis forklaring (25 % dårligste · 50 % normal · 25 % bedste)</label>
+            </div>
+            <label data-for="mvp player">Placering i headeren ("#3 af 20 på rating …")
               <select name="rankBy">
                 <option value="auto">Som første sektion</option>
                 <option value="playoff">Ligaen Playoffs</option>
@@ -180,7 +187,6 @@
           <label data-for="mvp player lower form">Spiller <select name="steamId" id="fPlayer"></select></label>
           <div class="grid2" data-for="form">
             <label>Maps <select name="lastN"><option value="0">Hele perioden</option><option value="10">Seneste 10</option><option value="5">Seneste 5</option></select></label>
-            <label class="chk" style="align-self:end"><input type="checkbox" name="hideChart"> Skjul søjlerne pr. map</label>
           </div>
 
           <div data-for="compare" class="picker">

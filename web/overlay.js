@@ -137,7 +137,9 @@
           ${(g.sections || []).map((sec) => `
             <div class="sec sec-${sec.key}">
               <div class="sec-head a-row"><b>${esc(sec.title)}</b><span>${esc(sec.sub)}</span></div>
-              <div class="tiles">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""} ${t.tone ? "t-" + t.tone : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}</div>
+              <div class="tiles ${sec.three ? "three" : ""}">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""} ${t.tone ? "t-" + t.tone : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}
+                ${sec.bars ? `<div class="mini a-row">${miniBars(sec.bars)}</div>` : ""}</div>
+              ${sec.note ? `<div class="secnote a-row">${esc(sec.note)}</div>` : ""}
             </div>`).join("")}
           ${cmp}
         </div>
@@ -255,6 +257,16 @@
     return panel(g, `<div class="podium">${steps}</div>`);
   }
 
+  /** Små søjler (rating pr. map) op/ned fra 1.00 – til MVP/spillerkortet */
+  function miniBars(maps) {
+    const max = Math.max(2, ...maps.map((m) => m.r));
+    const pos = (v) => (1 - v / max) * 100, base = pos(1);
+    return `<div class="mb-base" style="top:${base}%"></div>` + maps.map((m) => {
+      const top = Math.min(pos(m.r), base), h = Math.max(Math.abs(pos(m.r) - base), 1);
+      return `<div class="mb"><i class="${m.r >= 1 ? "up" : "down"}" style="top:${top}%;height:${h}%"></i></div>`;
+    }).join("");
+  }
+
   function renderForm(g) {
     const p = g.player;
     const tone = (v) => (v == null ? "" : v >= 1 ? "up" : "down");
@@ -277,7 +289,7 @@
         <div class="fdays">${g.days.map((d, i) => `<div class="fday a-row ${i === 1 ? "mid" : ""}"><span>${esc(d.label)}</span><b class="count ${tone(d.value)}">${esc(d.text)}</b></div>`).join("")}</div>
         ${g.maps.length ? `<div class="fchart a-row"><div class="fgrid">${ticks}</div><div class="fcols" style="--n:${g.maps.length}">${bars}</div>
           <div class="flegend"><i class="fd w"></i>Vundet <i class="fd l"></i>Tabt <em>Grøn = over 1.00 · rød = under</em></div></div>` : ""}
-        <div class="ffacts a-row">${g.facts.map((f) => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b></div>`).join("")}</div>
+        ${g.note ? `<div class="fnote a-row">${esc(g.note)}</div>` : ""}
       </div>`);
   }
 

@@ -89,8 +89,6 @@
     formBad:       { label: "Dårlig dag (form)", short: "DÅRLIG DAG", fmt: "dec2" },
     formNormal:    { label: "Normal dag (form)", short: "NORMAL DAG", fmt: "dec2" },
     formGood:      { label: "God dag (form)", short: "GOD DAG", fmt: "dec2" },
-    formSpread:    { label: "Stabilitet (god − dårlig dag, lavest = mest stabil)", short: "STABILITET", fmt: "dec2", lower: true },
-    over1Pct:      { label: "Maps over 1.00 rating %", short: "OVER 1.00", fmt: "pct0" },
   };
 
   const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Hele sæsonen (Ligaen + Playoffs)", both: "Ligaen → Playoffs" };
@@ -271,15 +269,15 @@
         const fd = item.showForm ? findPlayer(p.steamId, formSrc, ctx) : null;
         const formSec = fd && fd.formMaps ? [{
           key: "form", title: "Form og stabilitet",
-          sub: `${{ playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[formSrc]} · ${fd.formMaps} maps · halvdelen mellem ${fmt(fd.formBad, "dec2")} og ${fmt(fd.formGood, "dec2")}`,
+          sub: `${{ playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Ligaen + Playoffs" }[formSrc]} · ${fd.formMaps} maps`,
+          three: true,
+          note: item.formNote === false ? "" : "25 % dårligste maps ligger under dårlig dag · 25 % bedste over god dag · midterste 50 % = normal dag",
           tiles: [
             { label: "DÅRLIG DAG", value: fmt(fd.formBad, "dec2"), tone: fd.formBad < 1 ? "bad" : "good" },
             { label: "NORMAL DAG", value: fmt(fd.formNormal, "dec2"), tone: fd.formNormal < 1 ? "bad" : "good" },
             { label: "GOD DAG", value: fmt(fd.formGood, "dec2"), tone: fd.formGood < 1 ? "bad" : "good" },
-            { label: "MAPS > 1.00", value: `${Math.round(fd.over1Pct)}%` },
-            { label: "MAPS > 1.30", value: `${Math.round(fd.over13Pct)}%` },
-            { label: "STABILITET", value: fmt(fd.formSpread, "dec2") },
           ],
+          bars: item.formBars ? (fd.form || []).map((m) => ({ r: m.r, w: m.w })) : null,
         }] : [];
         const sections = secs.map((k, i) => {
           const d = data[k];
@@ -448,25 +446,19 @@
         if (!p || !p.form || !p.form.length) return null;
         const last = Number(item.lastN) > 0 ? p.form.slice(-Number(item.lastN)) : p.form;
         const fs = formStats(last);
-        const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[src];
-        const wonR = last.filter((m) => m.w).map((m) => m.r), lostR = last.filter((m) => !m.w).map((m) => m.r);
+        const srcWord = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Ligaen + Playoffs" }[src];
         return {
           layout: "form", tone: "focus", kicker: `${srcWord} · Sæson ${ctx.season}`,
           title: item.title || "Form og stabilitet",
-          subtitle: item.subtitle || `${last.length} maps${Number(item.lastN) > 0 ? " (seneste)" : ""} · halvdelen af hans maps ligger mellem dårlig og god dag`,
+          subtitle: item.subtitle || `${srcWord} · ${Number(item.lastN) > 0 ? `seneste ${last.length}` : last.length} maps`,
+          note: item.formNote === false ? "" : "De 25 % dårligste maps ligger under dårlig dag, de 25 % bedste over god dag – de midterste 50 % er en normal dag.",
           player: p,
           days: [
             { label: "Dårlig dag", value: fs.formBad, text: fmt(fs.formBad, "dec2") },
             { label: "Normal dag", value: fs.formNormal, text: fmt(fs.formNormal, "dec2") },
             { label: "God dag", value: fs.formGood, text: fmt(fs.formGood, "dec2") },
           ],
-          facts: [
-            { label: "Maps over 1.00", value: `${fs.over1} (${Math.round(fs.over1Pct)}%)` },
-            { label: "Maps over 1.30", value: `${fs.over13} (${Math.round(fs.over13Pct)}%)` },
-            { label: "Vundne maps", value: `${wonR.length} af ${last.length}` },
-            { label: "Stabilitet", value: fmt(fs.formSpread, "dec2"), hint: "god − dårlig dag" },
-          ],
-          maps: item.hideChart ? [] : last.map((m) => ({ r: m.r, w: m.w, map: (m.map || "").replace(/^de_/, "").slice(0, 3), opp: m.opp })),
+          maps: !item.formBars ? [] : last.map((m) => ({ r: m.r, w: m.w, map: (m.map || "").replace(/^de_/, "").slice(0, 3), opp: m.opp })),
         };
       }
       case "bracket": {

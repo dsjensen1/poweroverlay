@@ -808,7 +808,6 @@
     if (t === "form") {
       if (!F.steamId.value) return { error: "Vælg en spiller" };
       if (Number(F.lastN.value) > 0) it.lastN = Number(F.lastN.value);
-      if (F.hideChart.checked) it.hideChart = true;
     }
     if (t === "mvp" || t === "player") {
       delete it.source;
@@ -817,6 +816,10 @@
       if (F.showCompare.checked) it.showCompare = true;
       if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
+    }
+    if (["mvp", "player", "form"].includes(t)) {
+      if (F.formBars.checked) it.formBars = true;
+      if (!F.formNote.checked) it.formNote = false;
     }
     if (t === "podium") {
       const pod = [F.pod1.value, F.pod2.value, F.pod3.value];
@@ -864,7 +867,8 @@
     F.showCompare.checked = !!it.showCompare;
     F.rankBy.value = it.rankBy || "auto";
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
-    F.lastN.value = String(it.lastN || 0); F.hideChart.checked = !!it.hideChart;
+    F.lastN.value = String(it.lastN || 0);
+    F.formBars.checked = !!it.formBars; F.formNote.checked = it.formNote !== false;
     F.pod1.value = (it.podium || [])[0] || ""; F.pod2.value = (it.podium || [])[1] || ""; F.pod3.value = (it.podium || [])[2] || "";
     F.sourceC.value = it.source || "playoff";
     F.steamId.value = it.steamId || "";

@@ -395,3 +395,15 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .ffacts div { display: flex; flex-direction: column; gap: 4px; }
 .ffacts span { font-size: calc(15px * var(--ts)); color: #aab2c4; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .ffacts b { font-size: 32px; font-weight: 800; }
+
+/* v11: kun dårlig / normal / god dag + valgfri søjler og forklaring */
+.fnote, .secnote { margin-top: 16px; font-size: calc(17px * var(--ts)); color: #b9c0cf; font-weight: 500; line-height: 1.4; }
+.secnote { margin-top: 8px; font-size: calc(14px * var(--ts)); }
+.layout-form .panel { width: 1400px; }
+.tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 3.3fr); }
+.tiles.three .mini { position: relative; display: flex; gap: 5px; align-items: stretch; height: 78px; padding: 0 4px;
+  background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.mini .mb-base { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.35); }
+.mini .mb { position: relative; flex: 1; }
+.mini .mb i { position: absolute; left: 12%; right: 12%; border-radius: 2px; }
+.mini .mb i.up { background: var(--good); } .mini .mb i.down { background: var(--bad); }
