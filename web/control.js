@@ -959,6 +959,8 @@
     f.updateRepo.value = c.updateRepo || "";
     f.updateToken.placeholder = c.hasUpdateToken ? "Gemt – skriv ny for at skifte" : "Ikke sat";
     $("#verText").textContent = `Du kører version ${c.version}${c.frozen ? "" : " (kildekode)"}`;
+    $("#verChip").textContent = "v" + c.version;
+    $("#verChip").title = `Du kører PowerOverlay ${c.version}`;
     f.apiKey.placeholder = c.hasApiKey ? "Gemt – skriv ny for at skifte" : "Ikke sat (playoff-tal virker uden)";
     $("#thShow").src = assetUrl("show-logo");
     $("#brandLogo").src = assetUrl("show-logo");
@@ -1023,8 +1025,10 @@
       updInfo = await api("/api/update/check");
     } catch (e) { updInfo = { ok: false, error: e.message }; }
     if (!updInfo.ok) { $("#updStatus").textContent = updInfo.error; return; }
+    $("#verChip").classList.toggle("new", !!updInfo.available);
     if (updInfo.available) {
-      $("#updText").textContent = `Ny version ${updInfo.latest} klar`;
+      $("#verChip").title = `Du kører ${updInfo.current} – version ${updInfo.latest} er klar`;
+      if (!updArmed) { $("#updText").textContent = `Ny version ${updInfo.latest} klar`; $("#btnUpdate").textContent = "Opdatér nu"; }
       $("#updBanner").hidden = false;
       $("#updStatus").textContent = `Version ${updInfo.latest} er klar (du har ${updInfo.current}).`;
     } else {
@@ -1033,12 +1037,36 @@
     }
   }
   $("#btnCheckUpdate").onclick = () => checkUpdate(true);
+  $("#verChip").style.cursor = "pointer";
+  $("#verChip").onclick = () => { $('.tabs button[data-tab="settings"]').click(); $("#verText").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  // Bekræftelse inde i appen (browser-dialoger som confirm() vises ikke i programvinduet)
+  let updArmed = null;
   $("#btnUpdate").onclick = async () => {
-    if (!updInfo || !updInfo.available) return;
-    if (!S.config.frozen) return toast("Opdatering virker kun i PowerOverlay.exe", true);
-    const live = S.liveCueId ? "Der er en grafik ON AIR – den forsvinder kort under genstarten.\n\n" : "";
-    if (!window.confirm(`${live}Opdatér til version ${updInfo.latest}? Programmet lukker og starter igen af sig selv.`)) return;
-    try { await api("/api/update/install", {}); } catch (e) { toast("Opdatering fejlede: " + e.message, true); }
+    const btn = $("#btnUpdate");
+    if (!updInfo || !updInfo.available) { await checkUpdate(true); if (!updInfo || !updInfo.available) return toast("Ingen ny version fundet"); }
+    if (!S.config.frozen) return toast("Opdatering virker kun i PowerOverlay.exe – ikke når programmet køres som kildekode", true);
+    if (!updArmed) {
+      btn.classList.add("confirm");
+      btn.textContent = "Klik igen for at opdatere";
+      $("#updText").textContent = S.liveCueId
+        ? `Version ${updInfo.latest} · grafikken ON AIR forsvinder kort under genstarten`
+        : `Version ${updInfo.latest} · programmet genstarter af sig selv`;
+      updArmed = setTimeout(() => {
+        updArmed = null; btn.classList.remove("confirm"); btn.textContent = "Opdatér nu";
+        $("#updText").textContent = `Ny version ${updInfo.latest} klar`;
+      }, 6000);
+      return;
+    }
+    clearTimeout(updArmed); updArmed = null;
+    btn.classList.remove("confirm"); btn.hidden = true;
+    $("#updText").textContent = "Starter opdatering…";
+    $("#updBanner").classList.add("busy");
+    try { await api("/api/update/install", {}); }
+    catch (e) {
+      btn.hidden = false; btn.textContent = "Prøv igen"; $("#updBanner").classList.remove("busy");
+      $("#updText").textContent = "Opdatering fejlede: " + e.message;
+      toast("Opdatering fejlede: " + e.message, true);
+    }
   };
   function onUpdate(st) {
     const b = $("#updBanner");
