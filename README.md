@@ -119,6 +119,8 @@ Vil du bruge dit eget billede, så gå til fanen **Spillere & billeder** og væl
 
 Fra spillerlisten kan du også lægge en spiller direkte i rundown med **+ Fokus** eller **+ Lower**.
 
+**Flyt billedet op eller ned (MVP og spillerfokus):** Klik på **🖼** ud for grafikken. Under *Billedets placering på kortet* kan du bruge skyderne **Op / ned** og **Størrelse**. Du kan også trykke **✥ Træk i billedet** og så trække op eller ned direkte i preview. Scroll for at ændre størrelsen. Flytter du billedet op, kommer mere af kroppen med. Det gælder kun den ene grafik, og det slår igennem i OBS med det samme.
+
 **Billede kun til én grafik:** Klik på **🖼** ud for grafikken i rundown. Så åbner sektionen **Spillerbilleder kun for denne grafik** under preview. Vælg derefter **Brug andet billede** ud for spilleren. Er grafikken LIVE, skifter billedet i OBS med det samme, uden at grafikken animeres ind igen. Billedet bruges kun i den grafik, og alle andre grafikker beholder det normale billede. Med **✕** går du tilbage til standardbilledet. Billederne gemmes i `data\item_photos`.
 
 ## Data

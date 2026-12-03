@@ -293,6 +293,8 @@
     set("--panel-a", s.opacity != null ? String(s.opacity / 100) : null);
     set("--ts", s.textScale ? String(s.textScale / 100) : null);
     set("--rad", s.radius != null ? s.radius + "px" : null);
+    set("--photo-y", s.photoY ? String(s.photoY) : null);
+    set("--photo-z", s.photoZoom ? String(s.photoZoom / 100) : null);
     if (s.accent) { set("--accent", s.accent); set("--accent-rgb", hexRgb(s.accent)); set("--tone", s.accent); }
     else { set("--accent", null); set("--accent-rgb", null); set("--tone", null); }
     el.classList.toggle("hide-logo", !!s.hideLogo);

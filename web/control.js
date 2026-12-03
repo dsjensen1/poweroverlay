@@ -343,6 +343,7 @@
     $("#sAccentOn").checked = !!st.accent; $("#sAccent").value = st.accent || S.config.accentColor || "#ff6a2b";
     $("#sHideLogo").checked = !!st.hideLogo; $("#sHideSub").checked = !!st.hideSubtitle;
     renderItemPhotos(it);
+    syncPhotoPos(it);
     const lock = $("#bLock");
     lock.classList.toggle("on", !!it?.locked);
     lock.textContent = it?.locked ? "🔒 Låst" : "🔓 Lås";
@@ -411,8 +412,10 @@
     const l = layoutOf(it);
     const h = e.target.closest(".h")?.dataset.h || null;
     const wr = wrap.getBoundingClientRect();
+    const st0 = it.style || {};
     drag = {
-      mode: !h ? "move" : (h === "e" || h === "w") ? "width" : "scale", h,
+      mode: photoMode && !h ? "photo" : !h ? "move" : (h === "e" || h === "w") ? "width" : "scale", h,
+      py: st0.photoY || 0, pz: st0.photoZoom || 100,
       mx: e.clientX, my: e.clientY, l: { ...l },
       cx: wr.left + l.x * ps, cy: wr.top + l.y * ps,   // grafikkens centrum på skærmen
       w0: l.w || (lastBounds ? lastBounds.ow : 1200),
@@ -425,6 +428,12 @@
   box.addEventListener("pointermove", (e) => {
     if (!drag) return;
     const L = { ...drag.l };
+    if (drag.mode === "photo") {
+      // op i preview = billedet op (viser mere af kroppen)
+      const dy = (e.clientY - drag.my) / ps / (drag.l.scale || 1);
+      setPhotoPos(drag.py - dy, drag.pz);
+      return;
+    }
     if (drag.mode === "move") {
       let x = L.x + (e.clientX - drag.mx) / ps;
       let y = L.y + (e.clientY - drag.my) / ps;
@@ -454,6 +463,10 @@
   box.addEventListener("wheel", (e) => {
     const it = curItem(); if (!it || it.locked) return;
     e.preventDefault();
+    if (photoMode) {
+      const st = it.style || {};
+      return setPhotoPos(st.photoY || 0, (st.photoZoom || 100) + (e.deltaY < 0 ? 3 : -3));
+    }
     const l = layoutOf(it);
     applyLayout({ ...l, scale: l.scale + (e.deltaY < 0 ? 0.02 : -0.02) });
   }, { passive: false });
@@ -503,6 +516,9 @@
     if ($("#sAccentOn").checked) st.accent = $("#sAccent").value;
     if ($("#sHideLogo").checked) st.hideLogo = true;
     if ($("#sHideSub").checked) st.hideSubtitle = true;
+    const cur = (curItem() && curItem().style) || {};
+    if (cur.photoY) st.photoY = cur.photoY;
+    if (cur.photoZoom) st.photoZoom = cur.photoZoom;
     return st;
   }
   function applyStyle(st) {
@@ -581,6 +597,35 @@
       await after(); toast("Standardbilledet bruges igen");
     })();
   });
+
+  // ---------- billedets placering (MVP / spillerfokus)
+  let photoMode = false;
+  function setPhotoPos(y, z) {
+    const it = curItem(); if (!it || it.locked) return;
+    const st = { ...(it.style || {}) };
+    y = Math.round(clamp(y, -400, 400)); z = Math.round(clamp(z, 50, 200));
+    if (y) st.photoY = y; else delete st.photoY;
+    if (z !== 100) st.photoZoom = z; else delete st.photoZoom;
+    applyStyle(st);
+  }
+  function syncPhotoPos(it) {
+    const isCard = it && (it.type === "mvp" || it.type === "player");
+    $("#photoPos").hidden = !isCard;
+    if (!isCard && photoMode) togglePhotoMode(false);
+    const st = (it && it.style) || {};
+    $("#pY").value = st.photoY || 0; $("#oY").textContent = (st.photoY || 0) + "px";
+    $("#pZ").value = st.photoZoom || 100; $("#oZ").textContent = (st.photoZoom || 100) + "%";
+  }
+  function togglePhotoMode(on) {
+    photoMode = on;
+    $("#bPhotoDrag").classList.toggle("on", on);
+    box.classList.toggle("photo-mode", on);
+    if (on) toast("Træk op/ned i preview for at flytte billedet · scroll for størrelse");
+  }
+  $("#pY").addEventListener("input", () => setPhotoPos(Number($("#pY").value), Number($("#pZ").value)));
+  $("#pZ").addEventListener("input", () => setPhotoPos(Number($("#pY").value), Number($("#pZ").value)));
+  $("#bPhotoDrag").onclick = () => togglePhotoMode(!photoMode);
+  $("#bPhotoReset").onclick = () => setPhotoPos(0, 100);
 
   $("#optGuides").addEventListener("change", (e) => layer.classList.toggle("noguides", !e.target.checked));
 

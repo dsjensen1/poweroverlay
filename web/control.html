@@ -81,6 +81,13 @@
           <summary>🖼 Spillerbilleder kun for denne grafik</summary>
           <p class="hint" style="margin:8px 0">Skift et billede her, og så ændres det kun i denne grafik. Andre grafikker bruger stadig PowerStats-fotoet eller dit eget billede.</p>
           <div class="ip-list" id="itemPhotos"></div>
+          <div class="photo-pos" id="photoPos">
+            <b>Billedets placering på kortet</b>
+            <label>Op / ned <input type="range" id="pY" min="-400" max="400" step="1"><output id="oY"></output></label>
+            <label>Størrelse <input type="range" id="pZ" min="50" max="200" step="1"><output id="oZ"></output></label>
+            <button class="ghost" id="bPhotoDrag" title="Træk i preview for at flytte billedet op/ned · scroll for størrelse">✥ Træk i billedet</button>
+            <button class="ghost" id="bPhotoReset">Nulstil</button>
+          </div>
         </details>
         <div class="lt-group small">
           <label class="chk"><input type="checkbox" id="optGuides" checked> Hjælpelinjer</label>

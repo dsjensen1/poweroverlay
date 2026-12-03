@@ -194,3 +194,11 @@ input[type=color] { width: 100%; height: 36px; background: var(--bg); border: 1p
 .upd { display: flex; align-items: center; gap: 10px; background: rgba(46,229,157,.12); border: 1px solid rgba(46,229,157,.5); color: #c9f7e4; padding: 4px 6px 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .primary.sm { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
 .upd.busy { background: rgba(255,106,43,.15); border-color: rgba(255,106,43,.6); color: #ffd9c7; }
+
+.photo-pos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 10px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.photo-pos b { width: 100%; font-size: 13px; }
+.photo-pos label { display: grid; grid-template-columns: auto 180px 52px; align-items: center; gap: 8px; }
+.photo-pos input[type=range] { accent-color: var(--accent); }
+.photo-pos output { font-size: 12px; color: var(--text); }
+#bPhotoDrag.on { background: rgba(41,211,255,.18); border-color: #29d3ff; color: #bff3ff; }
+.box.photo-mode { cursor: ns-resize; border-color: #f5c542; }
