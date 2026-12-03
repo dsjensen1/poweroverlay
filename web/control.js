@@ -1087,12 +1087,18 @@
       toast("Opdatering fejlede: " + e.message, true);
     }
   };
+  $("#btnUpdateManual").onclick = () => api("/api/update/manual", {}).then(() => toast("Release-siden er åbnet i din browser – hent PowerOverlay-Setup.exe og kør den")).catch((e) => toast(e.message, true));
   function onUpdate(st) {
     const b = $("#updBanner");
     b.hidden = false;
     b.classList.toggle("busy", !!st.running);
     $("#btnUpdate").hidden = !!st.running;
-    if (st.error) { $("#updText").textContent = "Opdatering fejlede: " + st.error; $("#btnUpdate").hidden = false; return; }
+    $("#btnUpdateManual").hidden = !st.error;
+    if (st.error) {
+      $("#updText").textContent = "Opdatering fejlede: " + st.error;
+      $("#btnUpdate").hidden = false; $("#btnUpdate").textContent = "Prøv igen"; $("#btnUpdate").classList.remove("confirm");
+      return;
+    }
     const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
     $("#updText").textContent = st.phase === "Genstarter" ? "Genstarter med ny version…" : `Henter opdatering… ${pct}%`;
   }

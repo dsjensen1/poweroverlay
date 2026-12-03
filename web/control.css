@@ -210,3 +210,6 @@ input[type=color] { width: 100%; height: 36px; background: var(--bg); border: 1p
 
 /* [hidden] skal vinde over display:flex – ellers stod "Ny version klar" der altid */
 .upd[hidden], .photo-pos[hidden] { display: none !important; }
+
+.ghost.sm { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
+.upd #updText { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

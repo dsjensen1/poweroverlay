@@ -115,6 +115,36 @@ jobs:
           Write-Host "Afinstalleret uden problemer – indstillinger bevaret"
           exit 0
 
+      - name: Test opdatering (samme kode som knappen "Opdatér nu")
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path dist/PowerOverlay-Setup.exe).Path
+          # updater.install_setup henter normalt filen fra GitHub – her bruges den netop byggede
+          $py = @"
+          import shutil, updater
+          updater.download_asset = lambda repo, token, aid, dest, progress=None: shutil.copy(r'$setup', dest)
+          updater.install_setup('x/y', 't', 1, '${{ steps.ver.outputs.version }}')
+          # lås den første fil, så et nyt forsøg skal bruge et nyt filnavn (som hos brugeren)
+          updater.install_setup('x/y', 't', 1, '${{ steps.ver.outputs.version }}')
+          print('installationsprogram startet to gange uden fejl')
+          "@
+          $py | python -
+          if ($LASTEXITCODE -ne 0) { throw "install_setup fejlede" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PowerOverlay\PowerOverlay.exe"
+          $ok = $false
+          for ($i = 0; $i -lt 45 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 2
+            $ok = (Test-Path $exe) -and (Get-Process PowerOverlay -ErrorAction SilentlyContinue)
+          }
+          if (-not $ok) { Get-ChildItem $env:TEMP\PowerOverlay-update -ErrorAction SilentlyContinue; throw "Opdateringen installerede eller startede ikke programmet" }
+          Write-Host "Opdatering installeret og programmet startet igen"
+          Get-Process PowerOverlay -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $un = Start-Process (Join-Path $env:LOCALAPPDATA "Programs\PowerOverlay\unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          $un.WaitForExit(120000) | Out-Null
+          exit 0
+
       - name: Udgiv release
         if: steps.ver.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2

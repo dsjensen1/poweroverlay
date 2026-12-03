@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.9.2"
+VERSION = "3.9.3"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -753,6 +753,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": info.get("error") or "Ingen ny version"}, 400)
                 threading.Thread(target=run_update, args=(info,), daemon=True).start()
                 return self.send_json({"ok": True, "latest": info["latest"]})
+            if path == "/api/update/manual":
+                # åbn release-siden i browseren, så installationsprogrammet kan hentes manuelt
+                url = UPDATE_STATE.get("url") or f"https://github.com/{CONFIG.get('updateRepo')}/releases/latest"
+                webbrowser.open(url)
+                return self.send_json({"ok": True, "url": url})
             if path == "/api/refresh":
                 # opdatér indholdet af den grafik der er LIVE (fx nyt billede) uden at animere den ind igen
                 with BUS.lock:
@@ -941,8 +946,9 @@ def run_update(info):
                 pass
         os._exit(0)
     except Exception as e:  # noqa: BLE001
-        print(f"[opdatering] Fejl: {e}")
-        UPDATE_STATE.update(running=False, error=str(e), phase="Fejl")
+        import traceback
+        print(f"[opdatering] Fejl: {e}\n{traceback.format_exc()}")
+        UPDATE_STATE.update(running=False, error=str(e), phase="Fejl", url=info.get("url"))
         BUS.broadcast("update", dict(UPDATE_STATE))
 
 

@@ -77,6 +77,7 @@ def check(repo, token, current_version):
         "notes": (rel.get("body") or "").strip()[:2000],
         "published": rel.get("published_at"),
         "assetId": asset.get("id") if asset else None,
+        "url": rel.get("html_url"),
         "assetName": asset.get("name") if asset else None,
         "size": asset.get("size") if asset else None,
     }
@@ -121,13 +122,32 @@ def install_setup(repo, token, asset_id, version, progress=None):
         raise RuntimeError("Opdatering virker kun på Windows")
     folder = os.path.join(tempfile.gettempdir(), "PowerOverlay-update")
     os.makedirs(folder, exist_ok=True)
-    setup = os.path.join(folder, f"PowerOverlay-Setup-{version}.exe")
+    # ryd gamle forsøg (filer der stadig er låst, springes bare over)
+    for name in os.listdir(folder):
+        try:
+            os.remove(os.path.join(folder, name))
+        except OSError:
+            pass
+    # nyt filnavn hver gang – en tidligere fil kan være låst af Windows Defender eller en kørende installation
+    setup = os.path.join(folder, f"PowerOverlay-Setup-{version}-{int(time.time())}.exe")
     download_asset(repo, token, asset_id, setup, progress)
-    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen([setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"],
-                     creationflags=flags, close_fds=True, cwd=folder,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return True
+
+    args = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"]
+    last = None
+    # Windows Defender scanner ofte en ny exe i et par sekunder – prøv igen et stykke tid
+    for attempt in range(12):
+        time.sleep(1.5 if attempt == 0 else 2)
+        try:
+            subprocess.Popen([setup] + args, creationflags=0x00000200, close_fds=True, cwd=folder,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        except OSError as e:
+            last = e
+    try:
+        os.startfile(setup, "open", " ".join(args), folder)   # sidste udvej via Windows-skallen
+        return True
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"Installationsprogrammet kunne ikke startes ({last or e}). Filen ligger her: {setup}")
 
 
 def install(repo, token, asset_id, progress=None):
