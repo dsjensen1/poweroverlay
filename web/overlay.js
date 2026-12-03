@@ -137,7 +137,7 @@
           ${(g.sections || []).map((sec) => `
             <div class="sec sec-${sec.key}">
               <div class="sec-head a-row"><b>${esc(sec.title)}</b><span>${esc(sec.sub)}</span></div>
-              <div class="tiles">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}</div>
+              <div class="tiles">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""} ${t.tone ? "t-" + t.tone : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}</div>
             </div>`).join("")}
           ${cmp}
         </div>
@@ -255,6 +255,32 @@
     return panel(g, `<div class="podium">${steps}</div>`);
   }
 
+  function renderForm(g) {
+    const p = g.player;
+    const tone = (v) => (v == null ? "" : v >= 1 ? "up" : "down");
+    const max = Math.max(2, ...g.maps.map((m) => m.r));
+    const pos = (v) => (1 - v / max) * 100;          // % fra toppen
+    const base = pos(1);
+    const bars = g.maps.map((m) => {
+      const top = Math.min(pos(m.r), base), h = Math.abs(pos(m.r) - base);
+      return `<div class="fc a-row" title="${esc(m.opp || "")}">
+        <div class="fb ${m.r >= 1 ? "up" : "down"}" style="top:${top}%;height:${Math.max(h, 0.6)}%"></div>
+        <i class="fd ${m.w ? "w" : "l"}"></i><span>${esc(m.map)}</span></div>`;
+    }).join("");
+    const ticks = [0, 0.5, 1, 1.5, 2].filter((t) => t <= max).map((t) => `<div class="ft ${t === 1 ? "one" : ""}" style="top:${pos(t)}%"><span>${t.toFixed(2)}</span></div>`).join("");
+    return panel(g, `
+      <div class="form">
+        <div class="fhead a-row">
+          <div class="pics">${logoImg(p, "tlogo")}${face(p, "big")}</div>
+          <div><div class="fname">${esc(p.name)}</div><div class="fteam">${esc(p.team)}</div></div>
+        </div>
+        <div class="fdays">${g.days.map((d, i) => `<div class="fday a-row ${i === 1 ? "mid" : ""}"><span>${esc(d.label)}</span><b class="count ${tone(d.value)}">${esc(d.text)}</b></div>`).join("")}</div>
+        ${g.maps.length ? `<div class="fchart a-row"><div class="fgrid">${ticks}</div><div class="fcols" style="--n:${g.maps.length}">${bars}</div>
+          <div class="flegend"><i class="fd w"></i>Vundet <i class="fd l"></i>Tabt <em>Grøn = over 1.00 · rød = under</em></div></div>` : ""}
+        <div class="ffacts a-row">${g.facts.map((f) => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b></div>`).join("")}</div>
+      </div>`);
+  }
+
   function renderLower(g) {
     const p = g.player;
     return `
@@ -336,7 +362,7 @@
   }
   window.__heroPos = heroPos;
 
-  const RENDER = { bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
+  const RENDER = { form: renderForm, bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
 
   function build(g) {
     const el = document.createElement("div");

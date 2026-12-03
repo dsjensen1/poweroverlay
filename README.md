@@ -54,6 +54,7 @@ Kontrolpanelet kan også dokkes direkte i OBS: Docks → Custom Browser Docks �
 | Stillingen | Hele stillingen i POWER Ligaen med de samme kolonner som powerstats.dk: Kampe, Vundet, RD og Point. Top 4 er markeret, og du kan fremhæve hold. |
 | Bracket | Hele slutspillet med WB, LB og Grand Final, med resultater og linjer, hentet fra PowerStats. |
 | Podie | 1., 2. og 3. plads. Udregnes automatisk fra bracketen: finalens vinder, finalens taber og taberen af LB-finalen. Hver plads kan også vælges manuelt. |
+| Form og stabilitet | Viser **Dårlig dag, Normal dag og God dag** for en spiller i Ligaen Playoffs, Grundspillet eller Hele sæsonen. Halvdelen af spillerens maps ligger mellem dårlig og god dag. Grafikken har også søjler med rating pr. map, maps over 1.00/1.30 og stabilitet. Den kan begrænses til de seneste 10 eller 5 maps. Tallene beregnes på samme måde som powerstats.dk (percentiler). Form kan også vises som sektion på MVP- og spillerkortet, og stats som Dårlig dag og Stabilitet kan bruges i ranglister og sammenligninger. |
 | Lower third | Smal bjælke nederst med spiller og 3–4 stats, til når I snakker over gameplay. |
 | Emne-kort | Segment-titel med jeres logo, f.eks. "Playoff-recap". |
 

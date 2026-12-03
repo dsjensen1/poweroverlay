@@ -3,6 +3,22 @@
   const pct = (a, b) => (b > 0 ? (a / b) * 100 : null);
   const num = (v) => (v === undefined || v === null || Number.isNaN(v) ? null : v);
 
+  /** Percentil med lineær interpolation – samme metode som "Form og stabilitet" på powerstats.dk. */
+  function quantile(values, p) {
+    const a = values.slice().sort((x, y) => x - y), n = a.length;
+    if (!n) return null;
+    const h = (n - 1) * p, lo = Math.floor(h), hi = Math.min(lo + 1, n - 1);
+    return a[lo] + (a[hi] - a[lo]) * (h - lo);
+  }
+  function formStats(form) {
+    const r = (form || []).map((m) => m.r).filter((v) => v != null);
+    if (!r.length) return {};
+    const bad = quantile(r, 0.25), normal = quantile(r, 0.5), good = quantile(r, 0.75);
+    const o1 = r.filter((v) => v > 1).length, o13 = r.filter((v) => v > 1.3).length;
+    return { formMaps: r.length, formBad: bad, formNormal: normal, formGood: good, formSpread: good - bad,
+      over1: o1, over13: o13, over1Pct: (o1 / r.length) * 100, over13Pct: (o13 / r.length) * 100 };
+  }
+
   /** Normaliserer en spiller (playoff- eller liga-data) til et fladt objekt. */
   function normalize(p, source) {
     const team = p.team || {};
@@ -43,6 +59,8 @@
       utilPerMap: p.utilPerMap != null ? p.utilPerMap : p.maps ? (p.utilityDamage || 0) / p.maps : null,
       awpKills: p.awpKills || 0,
       killsPerMap: p.maps ? (p.kills || 0) / p.maps : null,
+      form: p.form || null,
+      ...formStats(p.form),
     };
   }
 
@@ -68,6 +86,11 @@
     utilPerMap:    { label: "Utility-skade pr. map", short: "UTIL DMG", fmt: "dec1" },
     awpKills:      { label: "AWP-kills", short: "AWP", fmt: "int" },
     ratingDelta:   { label: "Playoff mod grundspil (rating)", short: "+/-", fmt: "delta", playoffOnly: true },
+    formBad:       { label: "Dårlig dag (form)", short: "DÅRLIG DAG", fmt: "dec2" },
+    formNormal:    { label: "Normal dag (form)", short: "NORMAL DAG", fmt: "dec2" },
+    formGood:      { label: "God dag (form)", short: "GOD DAG", fmt: "dec2" },
+    formSpread:    { label: "Stabilitet (god − dårlig dag, lavest = mest stabil)", short: "STABILITET", fmt: "dec2", lower: true },
+    over1Pct:      { label: "Maps over 1.00 rating %", short: "OVER 1.00", fmt: "pct0" },
   };
 
   const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Hele sæsonen (Ligaen + Playoffs)", both: "Ligaen → Playoffs" };
@@ -97,6 +120,7 @@
       for (const k of ["rating", "adr", "swing"]) out[k] = weighted(l, p, k, "rounds");
       for (const k of ["kast", "hsPct", "openingPct", "utilPerMap"]) out[k] = weighted(l, p, k, "maps");
       delete out.threeK; delete out.fourK; delete out.aces;
+      out.form = (l.form || []).concat(p.form || []).sort((x, y) => String(x.t).localeCompare(String(y.t)));
       out.regularRating = l.rating; out.regularMaps = l.maps;
       return out;
     });
@@ -243,6 +267,20 @@
         const pool = eligible(poolFor(first, ctx), minMapsFor(first, item, ctx));
         const rank = pool.slice().sort(by("rating", "desc")).findIndex((x) => x.steamId === p.steamId) + 1;
         const TITLES = { playoff: "Playoff stats", league: "Grundspil stats", season: "Hele sæsonen" };
+        const formSrc = item.formSource || "playoff";
+        const fd = item.showForm ? findPlayer(p.steamId, formSrc, ctx) : null;
+        const formSec = fd && fd.formMaps ? [{
+          key: "form", title: "Form og stabilitet",
+          sub: `${{ playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[formSrc]} · ${fd.formMaps} maps · halvdelen mellem ${fmt(fd.formBad, "dec2")} og ${fmt(fd.formGood, "dec2")}`,
+          tiles: [
+            { label: "DÅRLIG DAG", value: fmt(fd.formBad, "dec2"), tone: fd.formBad < 1 ? "bad" : "good" },
+            { label: "NORMAL DAG", value: fmt(fd.formNormal, "dec2"), tone: fd.formNormal < 1 ? "bad" : "good" },
+            { label: "GOD DAG", value: fmt(fd.formGood, "dec2"), tone: fd.formGood < 1 ? "bad" : "good" },
+            { label: "MAPS > 1.00", value: `${Math.round(fd.over1Pct)}%` },
+            { label: "MAPS > 1.30", value: `${Math.round(fd.over13Pct)}%` },
+            { label: "STABILITET", value: fmt(fd.formSpread, "dec2") },
+          ],
+        }] : [];
         const sections = secs.map((k, i) => {
           const d = data[k];
           return {
@@ -258,6 +296,7 @@
             ],
           };
         });
+        sections.push(...formSec);
         const pp = data.playoff, lp = data.league;
         const cmpOk = item.showCompare && pp && lp && pp.rating != null && lp.rating != null;
         const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[first];
@@ -403,6 +442,33 @@
           stats: stats.filter((k) => METRICS[k]).map((k) => ({ label: METRICS[k].short, value: metricText(p, k) })),
         };
       }
+      case "form": {
+        const src = ["league", "season"].includes(source) ? source : "playoff";
+        const p = item.steamId ? findPlayer(item.steamId, src, ctx) : null;
+        if (!p || !p.form || !p.form.length) return null;
+        const last = Number(item.lastN) > 0 ? p.form.slice(-Number(item.lastN)) : p.form;
+        const fs = formStats(last);
+        const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Hele sæsonen" }[src];
+        const wonR = last.filter((m) => m.w).map((m) => m.r), lostR = last.filter((m) => !m.w).map((m) => m.r);
+        return {
+          layout: "form", tone: "focus", kicker: `${srcWord} · Sæson ${ctx.season}`,
+          title: item.title || "Form og stabilitet",
+          subtitle: item.subtitle || `${last.length} maps${Number(item.lastN) > 0 ? " (seneste)" : ""} · halvdelen af hans maps ligger mellem dårlig og god dag`,
+          player: p,
+          days: [
+            { label: "Dårlig dag", value: fs.formBad, text: fmt(fs.formBad, "dec2") },
+            { label: "Normal dag", value: fs.formNormal, text: fmt(fs.formNormal, "dec2") },
+            { label: "God dag", value: fs.formGood, text: fmt(fs.formGood, "dec2") },
+          ],
+          facts: [
+            { label: "Maps over 1.00", value: `${fs.over1} (${Math.round(fs.over1Pct)}%)` },
+            { label: "Maps over 1.30", value: `${fs.over13} (${Math.round(fs.over13Pct)}%)` },
+            { label: "Vundne maps", value: `${wonR.length} af ${last.length}` },
+            { label: "Stabilitet", value: fmt(fs.formSpread, "dec2"), hint: "god − dårlig dag" },
+          ],
+          maps: item.hideChart ? [] : last.map((m) => ({ r: m.r, w: m.w, map: (m.map || "").replace(/^de_/, "").slice(0, 3), opp: m.opp })),
+        };
+      }
       case "bracket": {
         const br = ctx.overview && ctx.overview.bracket;
         if (!br || !br.sections || !br.sections.length) return null;
@@ -483,8 +549,9 @@
     lower: "Lower third",
     topic: "Emne-kort",
     bracket: "Bracket",
+    form: "Form og stabilitet",
     podium: "Podie",
   };
 
-  global.PS = { podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
+  global.PS = { quantile, formStats, podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
 })(window);

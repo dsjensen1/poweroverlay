@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.9.3"
+VERSION = "3.10.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -292,7 +292,9 @@ def fetch_league_players(season, force=False):
     if MOCK:
         with open(os.path.join(resource_dir(), "mock", key + ".json"), "r", encoding="utf-8") as f:
             rows = json.load(f)
-        data = {"league": rows, "playoff": []}
+        po_file = os.path.join(resource_dir(), "mock", f"league_{season}_playoffscope.json")
+        po_rows = json.load(open(po_file, encoding="utf-8")) if os.path.exists(po_file) else []
+        data = {"league": rows, "playoff": po_rows}
         with _league_lock:
             _league_cache[key] = (now, data)
         return data, now, "mock"
@@ -334,11 +336,38 @@ def fetch_league_players(season, force=False):
                 print(f"[liga] {sid} {scope}: {e}")
                 return None
 
+        def maps_list(sid, scope):
+            """Rating pr. map (til Form og stabilitet) – samme liste som grafen på spillerens side."""
+            url = (f"{INTERNAL_BASE}/Match/player/withStats?steamId={sid}&season={season}&limit=500"
+                   f"&scope={urllib.parse.quote(scope)}")
+            try:
+                data, _, _ = cached_json(f"maps_{season}_{safe_name(scope)}_{sid}", url, force=force)
+            except Exception:  # noqa: BLE001
+                return []
+            out = []
+            for m in data or []:
+                if m.get("rating30") is None:
+                    continue
+                in1 = sid in [str(x) for x in (m.get("team1playerids") or [])]
+                won = bool(m.get("team1won")) if in1 else not bool(m.get("team1won"))
+                opp = (m.get("team2") if in1 else m.get("team1")) or {}
+                own_s, opp_s = (m.get("team1score"), m.get("team2score")) if in1 else (m.get("team2score"), m.get("team1score"))
+                out.append({"r": round(m["rating30"], 4), "w": won, "map": m.get("mapName"), "t": m.get("match_time"),
+                            "opp": opp.get("teamName"), "s": f"{own_s}-{opp_s}" if own_s is not None else ""})
+            out.sort(key=lambda x: x.get("t") or "")
+            return out
+
         def one(pair):
             sid, team = pair
             lg = scope_stats(sid, "ligaen")
             po = scope_stats(sid, "Playoff:ligaen")
-            return (_league_row(lg, team) if lg else None, _league_row(po, team) if po else None)
+            lr = _league_row(lg, team) if lg else None
+            pr = _league_row(po, team) if po else None
+            if lr:
+                lr["form"] = maps_list(sid, "ligaen")
+            if pr:
+                pr["form"] = maps_list(sid, "Playoff:ligaen")
+            return (lr, pr)
 
         with ThreadPoolExecutor(10) as ex:
             results = list(ex.map(one, uniq))

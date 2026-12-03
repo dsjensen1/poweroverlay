@@ -87,8 +87,9 @@
     const pl = item.steamId ? PS.allPlayers(ctx()).find((p) => p.steamId === item.steamId) : null;
     let sub = "";
     const secTxt = (it) => (it.sections && it.sections.length ? it.sections : ["playoff", "league"])
-      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Sæson" }[k])).join(" + ");
+      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Sæson" }[k])).join(" + ") + (it.showForm ? " + Form" : "");
     if (item.type === "lower") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + src;
+    else if (item.type === "form") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + ` · ${PS.SOURCES[item.source || "playoff"]}${item.lastN ? ` · seneste ${item.lastN}` : ""}`;
     else if (item.type === "player") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + " · " + secTxt(item);
     else if (item.type === "mvp") {
       const g = S.players.length ? resolve(item) : null;
@@ -803,12 +804,18 @@
     if (sub) it.subtitle = sub;
     if (F.hotkey.value) it.hotkey = F.hotkey.value;
     if (Number(F.autoOut.value) > 0) it.autoOut = Number(F.autoOut.value);
-    if (["top5", "bottom5", "custom", "team", "player", "lower"].includes(t) && F.source.value !== "playoff") it.source = F.source.value;
+    if (["top5", "bottom5", "custom", "team", "player", "lower", "form"].includes(t) && F.source.value !== "playoff") it.source = F.source.value;
+    if (t === "form") {
+      if (!F.steamId.value) return { error: "Vælg en spiller" };
+      if (Number(F.lastN.value) > 0) it.lastN = Number(F.lastN.value);
+      if (F.hideChart.checked) it.hideChart = true;
+    }
     if (t === "mvp" || t === "player") {
       delete it.source;
       it.sections = [F.secPlayoff.checked && "playoff", F.secLeague.checked && "league", F.secSeason.checked && "season"].filter(Boolean);
       if (!it.sections.length) return { error: "Vælg mindst én sektion" };
       if (F.showCompare.checked) it.showCompare = true;
+      if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
     }
     if (t === "podium") {
@@ -816,7 +823,7 @@
       if (pod.some(Boolean)) it.podium = pod;
     }
     if (t === "compare" && F.sourceC.value !== "playoff") it.source = F.sourceC.value;
-    if (["mvp", "player", "lower"].includes(t)) {
+    if (["mvp", "player", "lower", "form"].includes(t)) {
       if (F.steamId.value) it.steamId = F.steamId.value;
       else if (t !== "mvp") return { error: "Vælg en spiller" };
     }
@@ -856,6 +863,8 @@
     F.secPlayoff.checked = secs.includes("playoff"); F.secLeague.checked = secs.includes("league"); F.secSeason.checked = secs.includes("season");
     F.showCompare.checked = !!it.showCompare;
     F.rankBy.value = it.rankBy || "auto";
+    F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
+    F.lastN.value = String(it.lastN || 0); F.hideChart.checked = !!it.hideChart;
     F.pod1.value = (it.podium || [])[0] || ""; F.pod2.value = (it.podium || [])[1] || ""; F.pod3.value = (it.podium || [])[2] || "";
     F.sourceC.value = it.source || "playoff";
     F.steamId.value = it.steamId || "";

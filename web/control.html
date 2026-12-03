@@ -126,6 +126,7 @@
                 <option value="player">Spillerfokus (stort kort)</option>
                 <option value="compare">Custom: vælg spillere og stats</option>
                 <option value="lower">Lower third (spiller nederst på skærmen)</option>
+                <option value="form">Form og stabilitet (dårlig / normal / god dag)</option>
               </optgroup>
               <optgroup label="Hold og liga">
                 <option value="team">Hold i fokus (1–4 hold)</option>
@@ -140,7 +141,7 @@
             </select>
           </label>
 
-          <label data-for="top5 bottom5 custom team lower">Data fra
+          <label data-for="top5 bottom5 custom team lower form">Data fra
             <select name="source"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option></select>
           </label>
           <div data-for="mvp player" class="picker">
@@ -150,6 +151,8 @@
               <label><input type="checkbox" name="secLeague" checked> Grundspil stats (Ligaen)</label>
               <label><input type="checkbox" name="secSeason"> Hele sæsonen (Ligaen + Playoffs)</label>
               <label><input type="checkbox" name="showCompare"> Søjler: playoff mod grundspil</label>
+              <label><input type="checkbox" name="showForm"> Form og stabilitet (dårlig / normal / god dag) fra
+                <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Hele sæsonen</option></select></label>
             </div>
             <label>Placering i headeren ("#3 af 20 på rating …")
               <select name="rankBy">
@@ -174,7 +177,11 @@
             <select name="sourceC"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Hele sæsonen – Ligaen + Ligaen Playoffs</option><option value="both">Begge – liga → playoff</option></select>
           </label>
 
-          <label data-for="mvp player lower">Spiller <select name="steamId" id="fPlayer"></select></label>
+          <label data-for="mvp player lower form">Spiller <select name="steamId" id="fPlayer"></select></label>
+          <div class="grid2" data-for="form">
+            <label>Maps <select name="lastN"><option value="0">Hele perioden</option><option value="10">Seneste 10</option><option value="5">Seneste 5</option></select></label>
+            <label class="chk" style="align-self:end"><input type="checkbox" name="hideChart"> Skjul søjlerne pr. map</label>
+          </div>
 
           <div data-for="compare" class="picker">
             <label>Spillere (op til 5)</label>
