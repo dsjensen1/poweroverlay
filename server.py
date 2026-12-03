@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.9.1"
+VERSION = "3.9.2"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -171,6 +171,8 @@ def save_config(cfg):
 
 
 CONFIG = load_config()
+if not CONFIG.get("updateRepo"):
+    CONFIG["updateRepo"] = "dsjensen1/poweroverlay"   # standard-repo for opdateringer
 
 # --------------------------------------------------------------------------- upstream + cache
 

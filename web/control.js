@@ -1017,14 +1017,22 @@
   let updInfo = null;
   async function checkUpdate(manual) {
     if (!S.config.updateRepo || !S.config.hasUpdateToken) {
-      if (manual) $("#updStatus").textContent = "Udfyld repo og adgangsnøgle og tryk Gem først";
+      updInfo = { ok: false, setup: true, error: "Opdateringer er ikke sat op endnu: indsæt adgangsnøglen under Indstillinger → Opdateringer og tryk Gem" };
+      $("#updStatus").textContent = updInfo.error;
+      $("#verChip").title = updInfo.error;
       return;
     }
     if (manual) $("#updStatus").textContent = "Tjekker…";
     try {
       updInfo = await api("/api/update/check");
     } catch (e) { updInfo = { ok: false, error: e.message }; }
-    if (!updInfo.ok) { $("#updStatus").textContent = updInfo.error; return; }
+    if (!updInfo.ok) {
+      $("#updStatus").textContent = updInfo.error;
+      $("#updBanner").hidden = true;
+      $("#verChip").title = "Kunne ikke tjekke for opdateringer: " + updInfo.error;
+      return;
+    }
+    $("#updStatus").classList.remove("err");
     $("#verChip").classList.toggle("new", !!updInfo.available);
     if (updInfo.available) {
       $("#verChip").title = `Du kører ${updInfo.current} – version ${updInfo.latest} er klar`;
@@ -1037,13 +1045,24 @@
     }
   }
   $("#btnCheckUpdate").onclick = () => checkUpdate(true);
+  function showUpdateSettings() {
+    $('.tabs button[data-tab="settings"]').click();
+    const f = $("#settingsForm").updateRepo;
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!f.value) f.value = "dsjensen1/poweroverlay";
+    $("#updStatus").classList.add("err");
+  }
   $("#verChip").style.cursor = "pointer";
   $("#verChip").onclick = () => { $('.tabs button[data-tab="settings"]').click(); $("#verText").scrollIntoView({ behavior: "smooth", block: "center" }); };
   // Bekræftelse inde i appen (browser-dialoger som confirm() vises ikke i programvinduet)
   let updArmed = null;
   $("#btnUpdate").onclick = async () => {
     const btn = $("#btnUpdate");
-    if (!updInfo || !updInfo.available) { await checkUpdate(true); if (!updInfo || !updInfo.available) return toast("Ingen ny version fundet"); }
+    if (!updInfo || !updInfo.available) {
+      await checkUpdate(true);
+      if (!updInfo || !updInfo.ok) { showUpdateSettings(); return toast(updInfo ? updInfo.error : "Kunne ikke tjekke for opdateringer", true); }
+      if (!updInfo.available) { $("#updBanner").hidden = true; return toast(`Du har allerede den nyeste version (${updInfo.current})`); }
+    }
     if (!S.config.frozen) return toast("Opdatering virker kun i PowerOverlay.exe – ikke når programmet køres som kildekode", true);
     if (!updArmed) {
       btn.classList.add("confirm");
