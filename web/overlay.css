@@ -354,3 +354,7 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 /* v8: spillerbilledet på MVP/spillerfokus kan flyttes op/ned og skaleres pr. grafik */
 .hero-photo { bottom: calc(var(--photo-y, 0) * 1px); width: calc(600px * var(--photo-z, 1)); height: calc(600px * var(--photo-z, 1));
   margin-left: calc(-300px * var(--photo-z, 1)); }
+
+/* v9: billedet beskæres ikke længere – hele billedet (fx hel krop) kan trækkes frem */
+.hero-photo { width: calc(600px * var(--photo-z, 1)) !important; height: auto !important; bottom: auto !important;
+  object-fit: initial !important; top: 0; margin-left: calc(-300px * var(--photo-z, 1)); }

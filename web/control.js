@@ -603,7 +603,7 @@
   function setPhotoPos(y, z) {
     const it = curItem(); if (!it || it.locked) return;
     const st = { ...(it.style || {}) };
-    y = Math.round(clamp(y, -400, 400)); z = Math.round(clamp(z, 50, 200));
+    y = Math.round(clamp(y, -1200, 1200)); z = Math.round(clamp(z, 40, 250));
     if (y) st.photoY = y; else delete st.photoY;
     if (z !== 100) st.photoZoom = z; else delete st.photoZoom;
     applyStyle(st);

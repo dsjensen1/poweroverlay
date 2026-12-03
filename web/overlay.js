@@ -118,7 +118,7 @@
       </div>` : "";
     const heroLogo = p.logoSrc ? `<img class="hero-logo a-herologo" src="${esc(p.logoSrc)}" alt="" onerror="this.remove()">` : "";
     const heroPhoto = p.photo
-      ? `<img class="hero-photo a-hero" src="${esc(p.photo)}" alt="" onerror="this.remove()">`
+      ? `<img class="hero-photo a-hero" src="${esc(p.photo)}" alt="" onerror="this.remove()" onload="window.__heroPos && window.__heroPos(this)">`
       : "";
     return `
       <div class="panel ${p.photo ? "has-photo" : "no-photo"}">
@@ -295,6 +295,8 @@
     set("--rad", s.radius != null ? s.radius + "px" : null);
     set("--photo-y", s.photoY ? String(s.photoY) : null);
     set("--photo-z", s.photoZoom ? String(s.photoZoom / 100) : null);
+    const hp = el.querySelector(".hero-photo");
+    if (hp) requestAnimationFrame(() => heroPos(hp));
     if (s.accent) { set("--accent", s.accent); set("--accent-rgb", hexRgb(s.accent)); set("--tone", s.accent); }
     else { set("--accent", null); set("--accent-rgb", null); set("--tone", null); }
     el.classList.toggle("hide-logo", !!s.hideLogo);
@@ -314,7 +316,25 @@
     el.style.top = Math.round((l.y ?? 540) - h / 2) + "px";
     el.style.transform = sc === 1 && !rot ? "" : `scale(${sc})${rot ? ` rotate(${rot}deg)` : ""}`;
     drawBracket(el);
+    const hp = el.querySelector(".hero-photo");
+    if (hp) heroPos(hp);
   }
+
+  /**
+   * Placerer spillerbilledet i MVP/spillerfokus-kortet uden at beskære det.
+   * Standard: billedets bund flugter med kortets bund – eller, hvis billedet er højere end kortet,
+   * starter det fra toppen (så ansigtet er med). "Op/ned" flytter derfra, så resten af kroppen kommer frem.
+   */
+  function heroPos(img) {
+    if (!img || !img.naturalWidth) return;
+    const hero = img.parentNode;
+    const gfx = img.closest(".gfx");
+    const y = parseFloat(getComputedStyle(gfx).getPropertyValue("--photo-y")) || 0;
+    const h = img.offsetHeight, H = hero.clientHeight;
+    const base = h <= H ? H - h : 0;
+    img.style.top = Math.round(base - y) + "px";
+  }
+  window.__heroPos = heroPos;
 
   const RENDER = { bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
 
