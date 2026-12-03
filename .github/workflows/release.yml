@@ -20,6 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -80,7 +81,11 @@ jobs:
         if: steps.ver.outputs.exists == 'false'
         shell: pwsh
         run: |
-          Start-Process dist/PowerOverlay-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=desktopicon" -Wait
+          # -Wait ville også vente på programmet som installationen starter til sidst – vent kun på selve setup
+          $setup = Start-Process dist/PowerOverlay-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=desktopicon" -PassThru
+          if (-not $setup.WaitForExit(180000)) { throw "Installationen hang" }
+          Write-Host "Setup færdig med kode $($setup.ExitCode)"
+          Start-Sleep -Seconds 3
           $exe = Join-Path $env:LOCALAPPDATA "Programs\PowerOverlay\PowerOverlay.exe"
           if (-not (Test-Path $exe)) { throw "Programmet blev ikke installeret" }
           Get-Process PowerOverlay -ErrorAction SilentlyContinue | Stop-Process -Force
