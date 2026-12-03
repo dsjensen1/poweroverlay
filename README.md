@@ -5,7 +5,16 @@ Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
 - **Kontrolpanelet** åbner i sit eget programvindue. Her ligger rundown/queue, preview og layout-editor.
 - **Overlayet** er en OBS Browser Source med animerede grafikker.
 
-## 1. Byg programmet (én gang)
+## 0. Opdateringer
+
+Hent `PowerOverlay.exe` fra **Releases** i GitHub-repo'et første gang. Derefter opdaterer appen sig selv:
+- Under **Indstillinger → Opdateringer** skriver du repo'et `dsjensen1/poweroverlay` og en adgangsnøgle.
+- Adgangsnøglen er et fine-grained token med kun **Contents: Read-only** til netop dette repo.
+- Når der er en ny version, viser appen "Ny version klar – Opdatér nu".
+
+For udviklere: Hæv `VERSION` i `server.py` og push til `main`. GitHub bygger så exe-filen og udgiver release'en automatisk.
+
+## 1. Byg programmet selv (valgfrit)
 
 1. Installer Python 3.10 eller nyere fra python.org.
 2. Dobbeltklik på **`build_exe.bat`**. Scriptet finder selv Python.
