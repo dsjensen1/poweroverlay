@@ -438,7 +438,7 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .si-img { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
 
 /* v15: Power Rankings – forudsigelse mod faktisk stilling */
-.layout-prediction { width: 1180px; }
+.panel.layout-prediction { width: 1180px; }
 .ptable { padding: 6px 40px 14px 56px; }
 .phead, .prow { display: grid; grid-template-columns: 56px 1fr 1fr 110px; align-items: center; column-gap: 18px; }
 .phead { height: 44px; font-size: calc(16px * var(--ts)); letter-spacing: .12em; text-transform: uppercase; color: #aab2c4; font-weight: 600; }
@@ -507,3 +507,4 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .gfx.fullscreen { isolation: isolate; }
 .gfx.fullscreen .fs-back { animation: fsBackIn .45s ease-out both; }
 @keyframes fsBackIn { from { opacity: 0; } }
+.gfx.fullscreen .panel { border-radius: 0 !important; }

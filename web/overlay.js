@@ -453,18 +453,35 @@
     else if (el._fs && el._fs !== 1 && !el._fsDone) fontScale(el, el._fs);
     el._fsDone = true;
     const l = { ...(layout || {}) };
+    if (el._full) delete l.hx; // fuld skærm: værterne fordeles jævnt
     if (el.querySelector(".hosts-row")) { layoutHosts(el, l); l.x = 960; }
     let sc = Number(l.scale) || Number(config.defaultScale) || 1;
     let rot = Number(l.rot) || 0;
     if (el._full) {
-      // Fuld skærm: skalér grafikken, så den fylder 1920×1080 (med en lille margen), og centrér den
-      el.style.transform = "";
-      const M = 56, w0 = el.offsetWidth, h0 = el.offsetHeight;
-      sc = Math.min((1920 - 2 * M) / w0, (1080 - 2 * M) / h0);
-      l.x = 960; l.y = 540; rot = 0;
-      if (el.querySelector(".hosts-row")) l.x = 960;
+      // Fuld skærm: gør grafikken bredere/smallere, til den har skærmens format (16:9),
+      // og skalér den så den fylder hele 1920×1080 og står centreret.
+      el.style.transform = ""; l.x = 960; l.y = 540; rot = 0;
+      const hosts = !!el.querySelector(".hosts-row");
+      if (!hosts) {
+        el.classList.add("custom-w");
+        let pw = el.offsetWidth;
+        for (let i = 0; i < 4; i++) {
+          const want = Math.round(el.offsetHeight * 16 / 9);
+          if (Math.abs(want - pw) < 2) break;
+          pw = Math.max(600, want);
+          el.style.setProperty("--pw", pw + "px");
+        }
+      }
+      sc = Math.min(1920 / el.offsetWidth, 1080 / el.offsetHeight);
+      if (hosts) {
+        const bx = [...el.querySelectorAll(".hbox")];
+        const L = Math.min(...bx.map((b) => b.offsetLeft)), R = Math.max(...bx.map((b) => b.offsetLeft + b.offsetWidth));
+        const Hh = Math.max(...bx.map((b) => b.offsetHeight));
+        sc = Math.min(1800 / (R - L), 900 / Hh);
+      }
     }
-    if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
+    if (el._full) { /* bredden er sat af fuld skærm */ }
+    else if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
     else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.round((l.x ?? 960) - w / 2) + "px";
