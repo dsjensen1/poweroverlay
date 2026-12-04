@@ -342,6 +342,7 @@
     const st = (it && it.style) || {};
     $("#sOpacity").value = st.opacity ?? 96; $("#oOpacity").textContent = ($("#sOpacity").value) + "%";
     $("#sText").value = st.textScale ?? 100; $("#oText").textContent = $("#sText").value + "%";
+    $("#sFont").value = st.fontScale ?? 100; $("#oFont").textContent = $("#sFont").value + "%";
     $("#sRadius").value = st.radius ?? 0; $("#oRadius").textContent = $("#sRadius").value + "px";
     $("#sAccentOn").checked = !!st.accent; $("#sAccent").value = st.accent || S.config.accentColor || "#ff6a2b";
     $("#sHideLogo").checked = !!st.hideLogo; $("#sHideSub").checked = !!st.hideSubtitle;
@@ -553,6 +554,7 @@
     const op = Number($("#sOpacity").value), tx = Number($("#sText").value), rd = Number($("#sRadius").value);
     if (op !== 96) st.opacity = op;
     if (tx !== 100) st.textScale = tx;
+    const fs = Number($("#sFont").value); if (fs !== 100) st.fontScale = fs;
     if (rd) st.radius = rd;
     if ($("#sAccentOn").checked) st.accent = $("#sAccent").value;
     if ($("#sHideLogo").checked) st.hideLogo = true;
@@ -573,7 +575,7 @@
       liveT = setTimeout(() => api("/api/place", { cueId: it.id, layout: layoutOf(it), style: it.style || {} }).catch(() => {}), 150);
     }
   }
-  ["#sOpacity", "#sText", "#sRadius", "#sAccent"].forEach((id) => $(id).addEventListener("input", () => {
+  ["#sOpacity", "#sFont", "#sText", "#sRadius", "#sAccent"].forEach((id) => $(id).addEventListener("input", () => {
     if (id === "#sAccent") $("#sAccentOn").checked = true;
     applyStyle(readStyle());
   }));

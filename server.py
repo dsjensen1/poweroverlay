@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.12.0"
+VERSION = "3.13.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier

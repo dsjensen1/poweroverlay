@@ -312,8 +312,11 @@
     const row = el.querySelector(".hosts-row");
     if (!row) return;
     const boxes = [...row.querySelectorAll(".hbox")];
-    const W = Number(l.w) || 600, n = boxes.length;
+    let W = Number(l.w) || 600; const n = boxes.length;
     boxes.forEach((b) => { b.style.width = W + "px"; b.style.height = "auto"; });
+    // større tekst: gør boksene bredere, så navnet aldrig bliver klippet
+    const need = Math.max(...boxes.map((b) => b.scrollWidth > b.clientWidth + 1 ? b.scrollWidth + 32 : 0));
+    if (need > W) { W = Math.ceil(need); boxes.forEach((b) => (b.style.width = W + "px")); }
     const H = Math.max(...boxes.map((b) => b.offsetHeight));
     boxes.forEach((b) => (b.style.height = H + "px"));
     row.style.height = H + "px";
@@ -370,11 +373,29 @@
     else { set("--accent", null); set("--accent-rgb", null); set("--tone", null); }
     el.classList.toggle("hide-logo", !!s.hideLogo);
     el.classList.toggle("hide-sub", !!s.hideSubtitle);
+    el._fs = Number(s.fontScale) / 100 || 1;
+    if (el.isConnected) fontScale(el, el._fs);
+  }
+
+  /** Skalerer al tekst i grafikken (kun elementer med egen tekst, så bokse/billeder ikke ændres). */
+  function fontScale(el, f) {
+    const nodes = [...el.querySelectorAll("*")].filter((n) =>
+      [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()));
+    nodes.forEach((n) => { n.style.removeProperty("font-size"); n.style.removeProperty("white-space"); });
+    if (f === 1) return;
+    const px = nodes.map((n) => parseFloat(getComputedStyle(n).fontSize));
+    nodes.forEach((n, i) => {
+      if (!px[i]) return;
+      n.style.fontSize = (px[i] * f).toFixed(2) + "px";
+      if (f > 1 && n.textContent.trim().length <= 14) n.style.whiteSpace = "nowrap"; // tal som "129-94" må ikke knække
+    });
   }
 
   /** Placerer grafikken på hele pixels (skarp tekst). layout: {x, y, scale, rot, w} */
   function place(el, layout, style) {
     if (style !== undefined) applyStyle(el, style);
+    else if (el._fs && el._fs !== 1 && !el._fsDone) fontScale(el, el._fs);
+    el._fsDone = true;
     const l = { ...(layout || {}) };
     if (el.querySelector(".hosts-row")) { layoutHosts(el, l); l.x = 960; }
     const sc = Number(l.scale) || Number(config.defaultScale) || 1;

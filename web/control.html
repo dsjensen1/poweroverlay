@@ -65,10 +65,11 @@
           <button class="ghost" id="bLockAll">Lås alle</button>
           <span id="hostTools" hidden><button class="ghost" id="bHostsEven" title="Fordel værterne med lige stor afstand">Fordel værterne jævnt</button></span>
         </div>
-        <details class="look" id="lookBox">
+        <details class="look" id="lookBox" open>
           <summary>🎨 Tilpas udseende for denne grafik</summary>
           <div class="look-grid">
             <label>Baggrund <input type="range" id="sOpacity" min="40" max="100" step="1"><output id="oOpacity"></output></label>
+            <label>Tekststørrelse <input type="range" id="sFont" min="60" max="170" step="1"><output id="oFont"></output></label>
             <label>Sekundær tekst <input type="range" id="sText" min="80" max="150" step="1"><output id="oText"></output></label>
             <label>Runde hjørner <input type="range" id="sRadius" min="0" max="32" step="1"><output id="oRadius"></output></label>
             <label>Accentfarve <span class="acc"><input type="checkbox" id="sAccentOn"> egen <input type="color" id="sAccent"></span></label>
