@@ -183,6 +183,7 @@
               <label>Faktisk stilling <span class="hint">(én pr. linje)</span><textarea name="actualList" rows="8"></textarea></label>
             </div>
             <label class="chk"><input type="checkbox" name="actualLive"> Brug den live stilling fra PowerStats i stedet</label>
+            <label class="chk"><input type="checkbox" name="showTrophy" checked> Vis animeret pokal ved 1. pladsen</label>
             <label>Kilde <input type="text" name="sourceNote" placeholder="Dust2.dk · mad0 · 7. sep. 2026 · …"></label>
             <p class="hint">Standard: Dust2.dk-artiklen "Sådan forudsiger holdene grundspillet i POWER Ligaen" (mad0, 7. sep. 2026). Hvert hold rangerede de syv andre, og listen er gennemsnittet. Logoerne findes automatisk ud fra holdnavnene.</p>
           </div>
@@ -292,6 +293,12 @@
           <div class="logo-card">
             <div class="thumb"><img id="thPs" alt="" src="/static/img/powerstats-logo.png"></div>
             <div><b>PowerStats.dk</b><span class="hint">Vises altid nederst på grafikken (krav fra PowerStats)</span></div>
+          </div>
+          <div class="logo-card">
+            <div class="thumb"><img id="thTrophy" alt=""></div>
+            <div><b>Pokal</b><span class="hint">Vises animeret ved 1. pladsen på Power Rankings</span>
+              <button type="button" class="link" data-asset="trophy">Skift billede…</button>
+              <button type="button" class="link" id="bTrophyReset">Nulstil</button></div>
           </div>
         </div>
 

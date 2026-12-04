@@ -462,3 +462,25 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .foot > span { white-space: nowrap; }
 .foot > .src-note { white-space: normal; flex: 1; line-height: 1.35; max-width: 760px; text-overflow: clip; }
 .foot .foot-sep { display: none; }
+
+/* v16: forskel 0 = hvid ▶0, animeret pokal ved 1. pladsen */
+.prow .pd.eq { color: var(--text); }
+.prow .pc.act { position: relative; }
+.trophy { position: relative; flex: none; width: 34px; height: 58px; margin: -10px 0 -8px -6px; animation: trFloat 3.2s ease-in-out infinite; }
+.trophy img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,255,255,.18)); }
+.tr-shine { position: absolute; inset: 0; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.85) 50%, transparent 65%) no-repeat; background-size: 300% 100%; background-position: 150% 0;
+  animation: trShine 3.2s ease-in-out infinite; mix-blend-mode: screen; }
+.tr-spark { position: absolute; width: 10px; height: 10px; opacity: 0; transform: scale(.2);
+  background: radial-gradient(circle, #fff 0 18%, transparent 20%), linear-gradient(0deg, transparent 44%, #fff 46% 54%, transparent 56%), linear-gradient(90deg, transparent 44%, #fff 46% 54%, transparent 56%);
+  animation: trSpark 3.2s ease-in-out infinite; }
+.tr-spark.s1 { left: -2px; top: 6px; animation-delay: .6s; }
+.tr-spark.s2 { right: -4px; top: 18px; animation-delay: 1.5s; }
+.tr-spark.s3 { left: 10px; top: -4px; animation-delay: 2.3s; }
+@keyframes trFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes trShine { 0%, 35% { background-position: 150% 0; } 75%, 100% { background-position: -50% 0; } }
+@keyframes trSpark { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1) rotate(45deg); } 26% { opacity: 0; transform: scale(.2) rotate(90deg); } }
+.trophy { position: absolute; left: -58px; top: 50%; width: 50px; height: 86px; margin: 0; z-index: 2; animation: trFloat2 3.2s ease-in-out infinite; }
+.trophy img { filter: brightness(1.45) contrast(1.08) drop-shadow(0 6px 10px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,255,255,.22)); }
+@keyframes trFloat2 { 0%, 100% { transform: translateY(-50%) rotate(-2deg); } 50% { transform: translateY(calc(-50% - 4px)) rotate(2deg); } }
+@keyframes trSpark { 0%, 100% { opacity: 0; transform: scale(.2) rotate(-45deg); } 12% { opacity: 1; transform: scale(1.2) rotate(0deg); } 26% { opacity: 0; transform: scale(.2) rotate(45deg); } }

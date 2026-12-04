@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.14.0"
+VERSION = "3.15.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -145,7 +145,7 @@ INTERNAL_BASE = "https://api.powerstats.dk/PowerStats/api"
 PUBLIC_BASE = "https://api.powerstats.dk/PowerStats/api/public/v1"
 LOGO_HOSTS = {"img.dust2.org", "api.powerstats.dk", "powerstats.dk"}
 PLAYER_PIC_URL = "https://img.dust2.org/powerfiles/ligaen/getPlayerPicture.php?id={id}&width=800"
-ASSETS = {"show-logo", "powerstats-logo", "preview-bg",
+ASSETS = {"show-logo", "powerstats-logo", "preview-bg", "trophy",
           # egne ikoner til sociale medier på værts-scenen (valgfrit – ellers vises platformens navn)
           "icon-x", "icon-instagram", "icon-twitch", "icon-facebook", "icon-tiktok"}
 MOCK = "--mock" in sys.argv

@@ -540,7 +540,7 @@
         return {
           layout: "prediction", tone: "focus", kicker: item.kicker || `POWER Ligaen · Sæson ${ctx.season} · Grundspil`,
           title: item.title || "Power Rankings", subtitle: item.subtitle || "Holdenes forudsigelse mod den faktiske stilling",
-          rows, sourceNote: item.sourceNote || PREDICTION_SOURCE,
+          rows, sourceNote: item.sourceNote || PREDICTION_SOURCE, trophy: item.showTrophy !== false,
         };
       }
       case "topic": {

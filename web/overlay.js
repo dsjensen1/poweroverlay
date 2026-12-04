@@ -185,16 +185,26 @@
     return panel(g, `<div class="tgrid n${n}"><div class="tmetric">${esc(g.metricShort)}</div>${cards}</div>`);
   }
 
+  // Animeret pokal: svæver let, lysstribe glider hen over sølvet, og små glimt blinker
+  const trophy = () => {
+    const src = asset("trophy");
+    return `<span class="trophy" aria-hidden="true">
+      <img src="${src}" alt="">
+      <span class="tr-shine" style="-webkit-mask-image:url('${src}');mask-image:url('${src}')"></span>
+      <i class="tr-spark s1"></i><i class="tr-spark s2"></i><i class="tr-spark s3"></i>
+    </span>`;
+  };
+
   function renderPrediction(g) {
     const team = (t) => t ? `${logoImg({ logoSrc: t.logoSrc, team: t.name }, "pl")}<span class="pn">${esc(t.name)}</span>` : "<span class=\"pn\">–</span>";
     const badge = (r) => r.diff == null ? "<div class=\"pd\"></div>"
-      : r.diff === 0 ? `<div class="pd eq">✓</div>`
+      : r.diff === 0 ? `<div class="pd eq">▶0</div>`
       : `<div class="pd ${r.diff > 0 ? "up" : "down"}">${r.diff > 0 ? "▲" : "▼"}${Math.abs(r.diff)}</div>`;
     const rows = g.rows.map((r) => `
       <div class="prow a-row ${r.exact ? "exact" : ""}">
         <div class="pr">${r.place}</div>
         <div class="pc pred">${team(r.pred)}</div>
-        <div class="pc act">${team(r.actual)}</div>
+        <div class="pc act">${g.trophy && r.place === 1 && r.actual ? trophy() : ""}${team(r.actual)}</div>
         ${badge(r)}
       </div>`).join("");
     return panel(g, `<div class="ptable">

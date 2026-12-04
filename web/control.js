@@ -941,6 +941,7 @@
       it.predicted = lines(F.predList.value);
       it.actual = lines(F.actualList.value);
       if (F.actualLive.checked) it.actualLive = true;
+      if (!F.showTrophy.checked) it.showTrophy = false;
       if (F.sourceNote.value.trim()) it.sourceNote = F.sourceNote.value.trim();
       if (!it.predicted.length) return { error: "Skriv mindst ét hold i den spåede liste" };
     }
@@ -996,6 +997,7 @@
     F.predList.value = (it.predicted || PS.PREDICTION_DEFAULT).join("\n");
     F.actualList.value = (it.actual || ACTUAL_DEFAULT).join("\n");
     F.actualLive.checked = !!it.actualLive;
+    F.showTrophy.checked = it.showTrophy !== false;
     F.sourceNote.value = it.sourceNote || "";
     F.pod1.value = (it.podium || [])[0] || ""; F.pod2.value = (it.podium || [])[1] || ""; F.pod3.value = (it.podium || [])[2] || "";
     F.sourceC.value = it.source || "playoff";
@@ -1105,6 +1107,7 @@
     $("#verChip").title = `Du kører PowerOverlay ${c.version}`;
     f.apiKey.placeholder = c.hasApiKey ? "Gemt – skriv ny for at skifte" : "Ikke sat (playoff-tal virker uden)";
     $("#thShow").src = assetUrl("show-logo");
+    $("#thTrophy").src = assetUrl("trophy");
     $("#brandLogo").src = assetUrl("show-logo");
     $("#socialIcons").innerHTML = PS.SOCIALS.map((s) => {
       const has = (c.assets || {})["icon-" + s.key];
@@ -1152,8 +1155,13 @@
     const r = await api("/api/asset", { name: b.dataset.asset, dataUrl });
     S.config.assets = r.assets; fillSettings();
     await frame()?.__reloadConfig?.(); showPreview(curItem());
-    toast("Logo opdateret");
+    toast("Billede opdateret");
   })));
+  $("#bTrophyReset").onclick = async () => {
+    const r = await api("/api/asset", { name: "trophy", delete: true });
+    S.config.assets = r.assets; fillSettings(); await frame()?.__reloadConfig?.(); showPreview(curItem());
+    toast("Standard-pokalen bruges igen");
+  };
 
   // upload flere ikoner på én gang – filnavnet afgør platformen (fx "instagram.png", "x-logo.svg", "TikTok_Icon.png")
   const ICON_MATCH = [["tiktok", /tik\s*-?_?tok/i], ["instagram", /insta/i], ["twitch", /twitch/i], ["facebook", /facebook|\bfb\b|meta/i], ["x", /(^|[^a-z])x([^a-z]|$)|twitter/i]];
