@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.11.1"
+VERSION = "3.12.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -582,7 +582,10 @@ def find_file(folder, stem):
 
 
 def asset_path(name):
-    return find_file(BRAND_DIR, name) or find_file(IMG_DIR, name)
+    p = find_file(BRAND_DIR, name) or find_file(IMG_DIR, name)
+    if not p and name.startswith("icon-"):  # medfølgende ikoner (leveret af brugeren) som standard
+        p = find_file(os.path.join(IMG_DIR, "social"), name[5:])
+    return p
 
 
 def asset_versions():

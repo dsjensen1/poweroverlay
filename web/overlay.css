@@ -432,3 +432,7 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .si-txt { min-width: 0; background: none; color: #8f97aa; padding: 0; font-size: calc(12px * var(--ts)); letter-spacing: .14em; border-radius: 0; }
 .si-img { width: 24px; height: 24px; }
 .icons-white .si-img { filter: brightness(0) invert(1); }
+
+/* v14: nickname i accentfarve (som "VÆRT"), logoer foran handles */
+.hb-name b { color: var(--accent); }
+.si-img { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }

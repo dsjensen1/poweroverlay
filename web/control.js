@@ -1089,7 +1089,7 @@
       const has = (c.assets || {})["icon-" + s.key];
       return `<div class="logo-card"><div class="thumb">${has ? `<img src="${assetUrl("icon-" + s.key)}" alt="">` : `<span class="hint">${esc(s.label)}</span>`}</div>
         <div><b>${esc(s.label)}</b><button type="button" class="link" data-icon="${s.key}">${has ? "Skift" : "Upload"} ikon…</button>
-        ${has ? `<button type="button" class="link" data-icon-del="${s.key}">Fjern</button>` : ""}</div></div>`;
+        ${has ? `<button type="button" class="link" data-icon-del="${s.key}" title="Brug det medfølgende ikon igen">Nulstil</button>` : ""}</div></div>`;
     }).join("");
     f.socialIconsWhite.checked = !!c.socialIconsWhite;
     $("#urlOverlay").textContent = location.origin + "/overlay";
