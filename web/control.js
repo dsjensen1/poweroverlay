@@ -16,6 +16,8 @@
   };
 
   // ============================================================ util
+  // Grundspillets slutstilling, sæson 33 (kan rettes i formularen)
+  const ACTUAL_DEFAULT = ["STATE", "EAC EXTRA", "XI Esport", "MASONIC", "Linx Legacy", "ECSTATIC", "STRUGGLETONY", "MASQ"];
   function toast(msg, err) {
     const t = $("#toast");
     t.textContent = msg;
@@ -103,6 +105,9 @@
     else if (item.type === "team") sub = (item.teams || []).join(" · ") + src;
     else if (item.type === "standings") sub = (item.teams || []).length ? "Fremhæver " + item.teams.join(", ") : "Hele tabellen";
     else if (item.type === "topic") sub = item.subtitle || "";
+    else if (item.type === "prediction") {
+      sub = "Spået: " + (item.predicted || PS.PREDICTION_DEFAULT).slice(0, 3).join(", ") + " …";
+    }
     else if (item.type === "podium") {
       const auto = PS.podiumFromBracket(ctx());
       sub = [0, 1, 2].map((i) => `${i + 1}. ${(item.podium && item.podium[i]) || auto[i] || "?"}`).join("  ");
@@ -789,6 +794,8 @@
     $("#teamLabel").textContent = TEAM_LABEL[t] || "Hold";
     if (t === "hosts" && !S.formHosts.length) S.formHosts = [{}, {}];
     if (t === "hosts") renderHostRows();
+    if (t === "prediction" && !F.predList.value.trim()) F.predList.value = PS.PREDICTION_DEFAULT.join("\n");
+    if (t === "prediction" && !F.actualList.value.trim()) F.actualList.value = ACTUAL_DEFAULT.join("\n");
     $("#statHint").textContent = t === "lower" ? "(vælg op til 4)" : "(vælg op til 8)";
     const opt = $("#fPlayer").options[0];
     if (opt) opt.textContent = t === "mvp" ? "(Auto – bedste spiller på mesterholdet)" : "– vælg spiller –";
@@ -929,6 +936,14 @@
       if (!clean.length) return { error: "Skriv navn på mindst én vært" };
       it.hosts = clean;
     }
+    if (t === "prediction") {
+      const lines = (v) => v.split(/\n/).map((x) => x.replace(/^\s*\d+[.)]?\s*/, "").trim()).filter(Boolean);
+      it.predicted = lines(F.predList.value);
+      it.actual = lines(F.actualList.value);
+      if (F.actualLive.checked) it.actualLive = true;
+      if (F.sourceNote.value.trim()) it.sourceNote = F.sourceNote.value.trim();
+      if (!it.predicted.length) return { error: "Skriv mindst ét hold i den spåede liste" };
+    }
     if (t === "podium") {
       const pod = [F.pod1.value, F.pod2.value, F.pod3.value];
       if (pod.some(Boolean)) it.podium = pod;
@@ -978,6 +993,10 @@
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
     F.lastN.value = String(it.lastN || 0);
     F.formBars.checked = !!it.formBars; F.formNote.checked = it.formNote !== false;
+    F.predList.value = (it.predicted || PS.PREDICTION_DEFAULT).join("\n");
+    F.actualList.value = (it.actual || ACTUAL_DEFAULT).join("\n");
+    F.actualLive.checked = !!it.actualLive;
+    F.sourceNote.value = it.sourceNote || "";
     F.pod1.value = (it.podium || [])[0] || ""; F.pod2.value = (it.podium || [])[1] || ""; F.pod3.value = (it.podium || [])[2] || "";
     F.sourceC.value = it.source || "playoff";
     F.steamId.value = it.steamId || "";

@@ -175,6 +175,20 @@
     return { name, logo, logoSrc: logoSrc(logo), standing: st || null };
   }
 
+  // Holdnavne matches løst (store/små bogstaver, mellemrum, "Esport"), så "State" finder "STATE" i stillingen
+  const normTeam = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9æøå]/g, "").replace(/esports?$/, "");
+  function teamFuzzy(name, ctx) {
+    const n = normTeam(name);
+    const hit = allTeams(ctx).find((t) => normTeam(t) === n)
+      || allTeams(ctx).find((t) => n && (normTeam(t).startsWith(n) || n.startsWith(normTeam(t))));
+    return teamInfo(hit || name, ctx);
+  }
+
+  // Dust2.dk, 7. sep. 2026 (mad0): "Sådan forudsiger holdene grundspillet i POWER Ligaen".
+  // Snittet af holdenes egne placeringer (hvert hold rangerede de 7 andre).
+  const PREDICTION_DEFAULT = ["STATE", "MASONIC", "ECSTATIC", "XI Esport", "STRUGGLETONY", "Linx Legacy", "EAC EXTRA", "MASQ"];
+  const PREDICTION_SOURCE = "Dust2.dk · mad0 · 7. sep. 2026 · \u201cSådan forudsiger holdene grundspillet i POWER Ligaen\u201d";
+
   function allTeams(ctx) {
     const names = new Set();
     (ctx.standings || []).forEach((s) => s.team && names.add(s.team.name));
@@ -509,6 +523,26 @@
           places: names.map((n, i) => ({ place: i + 1, ...teamInfo(n, ctx) })),
         };
       }
+      case "prediction": {
+        const pred = (item.predicted && item.predicted.length ? item.predicted : PREDICTION_DEFAULT).filter(Boolean);
+        const actual = item.actualLive || !(item.actual && item.actual.length)
+          ? (ctx.standings || []).slice().sort((a, b) => a.rank - b.rank).map((s) => s.team.name)
+          : item.actual.filter(Boolean);
+        const n = Math.max(pred.length, actual.length);
+        if (!n) return null;
+        const pT = pred.map((x) => teamFuzzy(x, ctx)), aT = actual.map((x) => teamFuzzy(x, ctx));
+        const rows = Array.from({ length: n }, (_, i) => {
+          const a = aT[i], p = pT[i];
+          const was = a ? pT.findIndex((t) => normTeam(t.name) === normTeam(a.name)) : -1;
+          const diff = was < 0 ? null : was - i; // positiv = bedre end spået
+          return { place: i + 1, pred: p || null, actual: a || null, diff, exact: diff === 0 };
+        });
+        return {
+          layout: "prediction", tone: "focus", kicker: item.kicker || `POWER Ligaen · Sæson ${ctx.season} · Grundspil`,
+          title: item.title || "Power Rankings", subtitle: item.subtitle || "Holdenes forudsigelse mod den faktiske stilling",
+          rows, sourceNote: item.sourceNote || PREDICTION_SOURCE,
+        };
+      }
       case "topic": {
         return {
           layout: "topic", tone: "focus", kicker: item.kicker || "Næste emne",
@@ -563,7 +597,8 @@
     form: "Form og stabilitet",
     hosts: "Værter",
     podium: "Podie",
+    prediction: "Power Rankings",
   };
 
-  global.PS = { SOCIALS, quantile, formStats, podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
+  global.PS = { SOCIALS, quantile, formStats, podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, PREDICTION_DEFAULT, PREDICTION_SOURCE, allTeams, allPlayers, teamInfo };
 })(window);

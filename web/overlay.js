@@ -49,8 +49,9 @@
 
   const asset = (n) => `/asset/${n}?v=${(config.assets || {})[n] || 0}`;
 
-  const footer = () => `
+  const footer = (g) => `
     <div class="foot">
+      ${g && g.sourceNote ? `<span class="src-note">Kilde: ${esc(g.sourceNote)}</span><span class="foot-sep"></span>` : ""}
       <span>Data fra</span>
       <div class="ps-brand">
         <img class="ps-icon" src="/static/img/powerstats-icon.png" alt="">
@@ -69,7 +70,7 @@
       ${g.subtitle ? `<span class="mask"><span class="subtitle a-head">${esc(g.subtitle)}</span></span>` : ""}
     </div>`;
 
-  const panel = (g, body, extra = "") => `<div class="panel ${extra}"><div class="accent-bar"></div>${header(g)}${body}${footer()}</div>`;
+  const panel = (g, body, extra = "") => `<div class="panel ${extra}"><div class="accent-bar"></div>${header(g)}${body}${footer(g)}</div>`;
 
   // ------------------------------------------------------------ layouts
   function renderList(g) {
@@ -182,6 +183,22 @@
         </div>
       </div>`).join("");
     return panel(g, `<div class="tgrid n${n}"><div class="tmetric">${esc(g.metricShort)}</div>${cards}</div>`);
+  }
+
+  function renderPrediction(g) {
+    const team = (t) => t ? `${logoImg({ logoSrc: t.logoSrc, team: t.name }, "pl")}<span class="pn">${esc(t.name)}</span>` : "<span class=\"pn\">–</span>";
+    const badge = (r) => r.diff == null ? "<div class=\"pd\"></div>"
+      : r.diff === 0 ? `<div class="pd eq">✓</div>`
+      : `<div class="pd ${r.diff > 0 ? "up" : "down"}">${r.diff > 0 ? "▲" : "▼"}${Math.abs(r.diff)}</div>`;
+    const rows = g.rows.map((r) => `
+      <div class="prow a-row ${r.exact ? "exact" : ""}">
+        <div class="pr">${r.place}</div>
+        <div class="pc pred">${team(r.pred)}</div>
+        <div class="pc act">${team(r.actual)}</div>
+        ${badge(r)}
+      </div>`).join("");
+    return panel(g, `<div class="ptable">
+      <div class="phead"><div>#</div><div>Spået af holdene</div><div>Faktisk stilling</div><div>Forskel</div></div>${rows}</div>`, "layout-prediction");
   }
 
   function renderTable(g) {
@@ -427,7 +444,7 @@
   }
   window.__heroPos = heroPos;
 
-  const RENDER = { hosts: renderHosts, form: renderForm, bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
+  const RENDER = { hosts: renderHosts, form: renderForm, bracket: renderBracket, podium: renderPodium, prediction: renderPrediction, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
 
   function build(g) {
     const el = document.createElement("div");
