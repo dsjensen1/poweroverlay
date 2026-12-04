@@ -484,3 +484,16 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .trophy img { filter: brightness(1.45) contrast(1.08) drop-shadow(0 6px 10px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,255,255,.22)); }
 @keyframes trFloat2 { 0%, 100% { transform: translateY(-50%) rotate(-2deg); } 50% { transform: translateY(calc(-50% - 4px)) rotate(2deg); } }
 @keyframes trSpark { 0%, 100% { opacity: 0; transform: scale(.2) rotate(-45deg); } 12% { opacity: 1; transform: scale(1.2) rotate(0deg); } 26% { opacity: 0; transform: scale(.2) rotate(45deg); } }
+
+/* v17: tegnet, animeret pokal inde i 1. pladsens felt (højre side af "Faktisk stilling") */
+.trophy { position: relative; left: auto; top: auto; margin: 0 6px 0 auto; width: 40px; height: 58px; flex: none; z-index: 1;
+  transform-origin: 50% 90%; animation: trWobble 3.6s ease-in-out infinite; }
+.trophy svg, .trophy img { width: 100%; height: 100%; display: block; overflow: visible; object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,255,255,.18)); }
+.trophy .tr-band { animation: trBand 3.6s ease-in-out infinite; }
+.trophy .tr-tw { transform-box: fill-box; transform-origin: center; opacity: 0; animation: trTw 3.6s ease-in-out infinite; }
+.trophy .t2 { animation-delay: 1.2s; } .trophy .t3 { animation-delay: 2.3s; }
+@keyframes trWobble { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(3deg) scale(1.04); } }
+@keyframes trBand { 0%, 30% { transform: translateX(0) skewX(-18deg); } 70%, 100% { transform: translateX(150px) skewX(-18deg); } }
+@keyframes trTw { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1.1) rotate(45deg); } 28% { opacity: 0; transform: scale(.2) rotate(90deg); } }
+.prow .pc.act .trophy { margin: 0 0 0 14px; }

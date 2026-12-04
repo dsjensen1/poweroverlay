@@ -1107,7 +1107,7 @@
     $("#verChip").title = `Du kører PowerOverlay ${c.version}`;
     f.apiKey.placeholder = c.hasApiKey ? "Gemt – skriv ny for at skifte" : "Ikke sat (playoff-tal virker uden)";
     $("#thShow").src = assetUrl("show-logo");
-    $("#thTrophy").src = assetUrl("trophy");
+    $("#thTrophy").src = (c.assets || {}).trophy ? assetUrl("trophy") : "/static/img/trophy-preview.svg";
     $("#brandLogo").src = assetUrl("show-logo");
     $("#socialIcons").innerHTML = PS.SOCIALS.map((s) => {
       const has = (c.assets || {})["icon-" + s.key];
@@ -1160,7 +1160,7 @@
   $("#bTrophyReset").onclick = async () => {
     const r = await api("/api/asset", { name: "trophy", delete: true });
     S.config.assets = r.assets; fillSettings(); await frame()?.__reloadConfig?.(); showPreview(curItem());
-    toast("Standard-pokalen bruges igen");
+    toast("Den tegnede pokal bruges igen");
   };
 
   // upload flere ikoner på én gang – filnavnet afgør platformen (fx "instagram.png", "x-logo.svg", "TikTok_Icon.png")
