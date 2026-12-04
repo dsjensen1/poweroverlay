@@ -335,6 +335,8 @@
     const it = curItem();
     const lt = $("#ltools");
     lt.classList.toggle("disabled", !it || !!it.locked);
+    lt.classList.toggle("fs-mode", !!(it && it.style && it.style.fullscreen));
+    lt.title = it && it.style && it.style.fullscreen ? "Grafikken er sat til fuld skærm – slå det fra under 'Tilpas udseende' for at placere den frit" : "";
     const l = it ? layoutOf(it) : defaultLayout();
     const ae = document.activeElement;
     if (force || ae !== $("#lx")) $("#lx").value = Math.round(l.x);
@@ -351,6 +353,7 @@
     $("#sRadius").value = st.radius ?? 0; $("#oRadius").textContent = $("#sRadius").value + "px";
     $("#sAccentOn").checked = !!st.accent; $("#sAccent").value = st.accent || S.config.accentColor || "#ff6a2b";
     $("#sHideLogo").checked = !!st.hideLogo; $("#sHideSub").checked = !!st.hideSubtitle;
+    $("#sFull").checked = !!st.fullscreen; $("#sFullBg").value = st.fullBg || "dark"; $("#sFullBg").disabled = !st.fullscreen;
     renderItemPhotos(it);
     syncPhotoPos(it);
     const lock = $("#bLock");
@@ -564,6 +567,7 @@
     if ($("#sAccentOn").checked) st.accent = $("#sAccent").value;
     if ($("#sHideLogo").checked) st.hideLogo = true;
     if ($("#sHideSub").checked) st.hideSubtitle = true;
+    if ($("#sFull").checked) { st.fullscreen = true; if ($("#sFullBg").value !== "dark") st.fullBg = $("#sFullBg").value; }
     const cur = (curItem() && curItem().style) || {};
     if (cur.photoY) st.photoY = cur.photoY;
     if (cur.photoZoom) st.photoZoom = cur.photoZoom;
@@ -584,12 +588,19 @@
     if (id === "#sAccent") $("#sAccentOn").checked = true;
     applyStyle(readStyle());
   }));
-  ["#sAccentOn", "#sHideLogo", "#sHideSub"].forEach((id) => $(id).addEventListener("change", () => applyStyle(readStyle())));
+  ["#sAccentOn", "#sHideLogo", "#sHideSub", "#sFull", "#sFullBg"].forEach((id) => $(id).addEventListener("change", () => applyStyle(readStyle())));
   $("#bStyleReset").onclick = () => applyStyle({});
   $("#bStyleAll").onclick = () => {
     const it = curItem(); if (!it) return;
     let n = 0;
-    S.items.forEach((x) => { if (x !== it && !x.locked) { if (it.style) x.style = { ...it.style }; else delete x.style; n++; } });
+    S.items.forEach((x) => {
+      if (x === it || x.locked) return;
+      // fuld skærm og billedplacering følger ikke med – de er specifikke for den enkelte grafik
+      const keep = { fullscreen: x.style?.fullscreen, fullBg: x.style?.fullBg, photoY: x.style?.photoY, photoZoom: x.style?.photoZoom };
+      const st = { ...(it.style || {}) }; delete st.fullscreen; delete st.fullBg; delete st.photoY; delete st.photoZoom;
+      Object.entries(keep).forEach(([k, v]) => { if (v != null) st[k] = v; });
+      if (Object.keys(st).length) x.style = st; else delete x.style; n++;
+    });
     saveRundown();
     toast(`Udseende kopieret til ${n} grafikker`);
   };

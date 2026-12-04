@@ -497,3 +497,13 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 @keyframes trBand { 0%, 30% { transform: translateX(0) skewX(-18deg); } 70%, 100% { transform: translateX(150px) skewX(-18deg); } }
 @keyframes trTw { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1.1) rotate(45deg); } 28% { opacity: 0; transform: scale(.2) rotate(90deg); } }
 .prow .pc.act .trophy { margin: 0 0 0 14px; }
+
+/* v18: fuld skærm – grafikken skaleres til hele billedet, med valgfri baggrund bag */
+.gfx.fullscreen { transform-origin: 50% 50%; }
+.fs-back { position: absolute; inset: -3000px; z-index: -1; pointer-events: none; background: rgb(8, 10, 15); opacity: 0; transition: opacity .45s ease; }
+.gfx.fullscreen.fs-dark .fs-back { opacity: .94; }
+.gfx.fullscreen.fs-blur .fs-back { opacity: .6; }
+.gfx.fs-leaving .fs-back { opacity: 0 !important; transition-duration: .5s; }
+.gfx.fullscreen { isolation: isolate; }
+.gfx.fullscreen .fs-back { animation: fsBackIn .45s ease-out both; }
+@keyframes fsBackIn { from { opacity: 0; } }

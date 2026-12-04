@@ -68,6 +68,8 @@
         <details class="look" id="lookBox" open>
           <summary>🎨 Tilpas udseende for denne grafik</summary>
           <div class="look-grid">
+            <label class="chk fs-opt"><input type="checkbox" id="sFull"> <b>⛶ Fuld skærm</b> <span class="hint">grafikken fylder hele billedet</span></label>
+            <label class="fs-opt">Bag grafikken <select id="sFullBg"><option value="dark">Mørk baggrund</option><option value="blur">Halvgennemsigtig</option><option value="none">Ingen (kamera ses)</option></select></label>
             <label>Baggrund <input type="range" id="sOpacity" min="40" max="100" step="1"><output id="oOpacity"></output></label>
             <label>Tekststørrelse <input type="range" id="sFont" min="60" max="170" step="1"><output id="oFont"></output></label>
             <label>Sekundær tekst <input type="range" id="sText" min="80" max="150" step="1"><output id="oText"></output></label>

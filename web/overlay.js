@@ -422,6 +422,13 @@
     else { set("--accent", null); set("--accent-rgb", null); set("--tone", null); }
     el.classList.toggle("hide-logo", !!s.hideLogo);
     el.classList.toggle("hide-sub", !!s.hideSubtitle);
+    el._full = !!s.fullscreen;
+    el.classList.toggle("fullscreen", el._full);
+    el.classList.remove("fs-dark", "fs-blur", "fs-none");
+    if (el._full) el.classList.add("fs-" + (s.fullBg || "dark"));
+    if (el._full && !el.querySelector(":scope > .fs-back")) {
+      const b = document.createElement("div"); b.className = "fs-back"; el.prepend(b);
+    }
     el._fs = Number(s.fontScale) / 100 || 1;
     if (el.isConnected) fontScale(el, el._fs);
   }
@@ -447,8 +454,16 @@
     el._fsDone = true;
     const l = { ...(layout || {}) };
     if (el.querySelector(".hosts-row")) { layoutHosts(el, l); l.x = 960; }
-    const sc = Number(l.scale) || Number(config.defaultScale) || 1;
-    const rot = Number(l.rot) || 0;
+    let sc = Number(l.scale) || Number(config.defaultScale) || 1;
+    let rot = Number(l.rot) || 0;
+    if (el._full) {
+      // Fuld skærm: skalér grafikken, så den fylder 1920×1080 (med en lille margen), og centrér den
+      el.style.transform = "";
+      const M = 56, w0 = el.offsetWidth, h0 = el.offsetHeight;
+      sc = Math.min((1920 - 2 * M) / w0, (1080 - 2 * M) / h0);
+      l.x = 960; l.y = 540; rot = 0;
+      if (el.querySelector(".hosts-row")) l.x = 960;
+    }
     if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
     else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -551,6 +566,7 @@
   }
 
   async function animateOut(el) {
+    el.classList.add("fs-leaving");
     const rows = [...el.querySelectorAll(".a-row")].reverse();
     const jobs = rows.map((r, i) => animOut(r, [
       { transform: "translateX(0)", opacity: 1 }, { transform: "translateX(40px)", opacity: 0 },
