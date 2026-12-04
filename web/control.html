@@ -295,7 +295,12 @@
           <span class="hint" id="updStatus" style="align-self:center;margin:0"></span>
         </div>
 
-        <h3>Ikoner til sociale medier <span class="hint">(valgfrit – bruges på værts-scenen, ellers vises navnet)</span></h3>
+        <h3>Ikoner til sociale medier</h3>
+        <p class="hint">Hent de officielle ikoner fra platformenes brand-sider og upload dem her. Med <b>Upload flere</b> kan du vælge alle filerne på én gang. Platformen genkendes på filnavnet, f.eks. <code>instagram.png</code> eller <code>tiktok.svg</code>. Uden ikon vises platformens navn.</p>
+        <div class="row-btns" style="justify-content:flex-start;margin-bottom:8px">
+          <button type="button" class="ghost" id="bIconsBulk">Upload flere ikoner…</button>
+          <label class="chk"><input type="checkbox" name="socialIconsWhite"> Vis ikonerne i hvid (ensartet look)</label>
+        </div>
         <div class="logos" id="socialIcons"></div>
 
         <h3>PowerStats API</h3>
@@ -315,6 +320,7 @@
 </div>
 
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+<input type="file" id="iconsInput" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
 <div id="toast" class="toast"></div>
 
 <script src="/static/stats.js"></script>

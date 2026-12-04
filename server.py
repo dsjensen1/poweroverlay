@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.11.0"
+VERSION = "3.11.1"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -129,6 +129,7 @@ DEFAULT_CONFIG = {
     "minMaps": 2,
     "leagueMinMaps": 3,
     "defaultSource": "playoff",
+    "socialIconsWhite": False,
     "updateRepo": "",
     "updateToken": "",
     "cacheSeconds": 60,
@@ -851,7 +852,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "assets": asset_versions()})
             if path == "/api/config":
                 for k in ("minMaps", "leagueMinMaps", "defaultSource", "accentColor", "mvpColor", "eventTitle", "season", "cacheSeconds",
-                          "showLogo", "defaultScale"):
+                          "showLogo", "defaultScale", "socialIconsWhite"):
                     if k in body:
                         CONFIG[k] = body[k]
                 if isinstance(body.get("hotkeys"), dict):

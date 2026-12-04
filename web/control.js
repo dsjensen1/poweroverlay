@@ -451,7 +451,7 @@
       py: st0.photoY || 0, pz: st0.photoZoom || 100,
       mx: e.clientX, my: e.clientY, l: { ...l },
       cx: wr.left + l.x * ps, cy: wr.top + l.y * ps,   // grafikkens centrum på skærmen
-      w0: l.w || (isHosts(it) ? 470 : lastBounds ? lastBounds.ow : 1200),
+      w0: l.w || (isHosts(it) ? 600 : lastBounds ? lastBounds.ow : 1200),
     };
     drag.d0 = Math.max(10, Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy));
     box.setPointerCapture(e.pointerId);
@@ -1091,6 +1091,7 @@
         <div><b>${esc(s.label)}</b><button type="button" class="link" data-icon="${s.key}">${has ? "Skift" : "Upload"} ikon…</button>
         ${has ? `<button type="button" class="link" data-icon-del="${s.key}">Fjern</button>` : ""}</div></div>`;
     }).join("");
+    f.socialIconsWhite.checked = !!c.socialIconsWhite;
     $("#urlOverlay").textContent = location.origin + "/overlay";
     $("#urlControl").textContent = location.origin + "/control";
     showHotkeyStatus(c.hotkeyStatus);
@@ -1111,7 +1112,7 @@
     const body = {
       eventTitle: f.eventTitle.value, minMaps: Number(f.minMaps.value) || 2, leagueMinMaps: Number(f.leagueMinMaps.value) || 3, defaultSource: f.defaultSource.value,
       defaultScale: clamp((Number(f.defaultScale.value) || 100) / 100, 0.3, 1.6),
-      accentColor: f.accentColor.value, mvpColor: f.mvpColor.value, showLogo: f.showLogo.checked,
+      accentColor: f.accentColor.value, mvpColor: f.mvpColor.value, showLogo: f.showLogo.checked, socialIconsWhite: f.socialIconsWhite.checked,
       hotkeys: { next: f.hk_next.value, prev: f.hk_prev.value, take: f.hk_take.value, out: f.hk_out.value },
     };
     if (f.apiKey.value.trim()) body.apiKey = f.apiKey.value.trim();
@@ -1133,6 +1134,20 @@
     toast("Logo opdateret");
   })));
 
+  // upload flere ikoner på én gang – filnavnet afgør platformen (fx "instagram.png", "x-logo.svg", "TikTok_Icon.png")
+  const ICON_MATCH = [["tiktok", /tik\s*-?_?tok/i], ["instagram", /insta/i], ["twitch", /twitch/i], ["facebook", /facebook|\bfb\b|meta/i], ["x", /(^|[^a-z])x([^a-z]|$)|twitter/i]];
+  $("#bIconsBulk").onclick = () => { $("#iconsInput").value = ""; $("#iconsInput").click(); };
+  $("#iconsInput").addEventListener("change", async (e) => {
+    const done = [], skipped = [];
+    for (const f of e.target.files) {
+      const hit = ICON_MATCH.find(([, re]) => re.test(f.name.replace(/\.[a-z0-9]+$/i, "")));
+      if (!hit) { skipped.push(f.name); continue; }
+      const r = await api("/api/asset", { name: "icon-" + hit[0], dataUrl: await readFile(f) });
+      S.config.assets = r.assets; done.push(hit[0]);
+    }
+    fillSettings(); await frame()?.__reloadConfig?.(); showPreview(curItem());
+    toast(`${done.length} ikon(er) gemt${skipped.length ? ` · kunne ikke genkende: ${skipped.join(", ")}` : ""}`, !!skipped.length && !done.length);
+  });
   $("#socialIcons").addEventListener("click", async (e) => {
     const up = e.target.closest("[data-icon]"), del = e.target.closest("[data-icon-del]");
     if (up) pickFile(async (dataUrl) => {

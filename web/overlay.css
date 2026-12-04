@@ -423,3 +423,12 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .si-txt { flex: none; min-width: 92px; font-size: calc(13px * var(--ts)); font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
   color: #0b0e15; background: rgba(var(--accent-rgb), .9); padding: 3px 8px; text-align: center; border-radius: 3px; }
 .sh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v13: værter mere vandret – sociale medier på én linje, diskrete platform-navne */
+.hbox { padding: 20px 30px 20px 34px; gap: 8px; }
+.hb-name { flex-wrap: nowrap; white-space: nowrap; font-size: 36px; }
+.hb-soc { flex-direction: row; flex-wrap: wrap; gap: 8px 26px; margin-top: 4px; padding-top: 10px; }
+.soc { gap: 8px; font-size: calc(19px * var(--ts)); }
+.si-txt { min-width: 0; background: none; color: #8f97aa; padding: 0; font-size: calc(12px * var(--ts)); letter-spacing: .14em; border-radius: 0; }
+.si-img { width: 24px; height: 24px; }
+.icons-white .si-img { filter: brightness(0) invert(1); }

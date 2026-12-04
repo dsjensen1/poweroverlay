@@ -298,7 +298,7 @@
     const icon = (s) => (config.assets || {})["icon-" + s.key]
       ? `<img class="si-img" src="${asset("icon-" + s.key)}" alt="${esc(s.label)}">`
       : `<span class="si-txt">${esc(s.label)}</span>`;
-    return `<div class="hosts-row">${g.hosts.map((h, i) => `
+    return `<div class="hosts-row ${config.socialIconsWhite ? "icons-white" : ""}">${g.hosts.map((h, i) => `
       <div class="hbox panel a-row" data-i="${i}">
         <div class="accent-bar"></div>
         ${h.role ? `<div class="hb-role mask"><span class="a-head">${esc(h.role)}</span></div>` : ""}
@@ -312,7 +312,7 @@
     const row = el.querySelector(".hosts-row");
     if (!row) return;
     const boxes = [...row.querySelectorAll(".hbox")];
-    const W = Number(l.w) || 470, n = boxes.length;
+    const W = Number(l.w) || 600, n = boxes.length;
     boxes.forEach((b) => { b.style.width = W + "px"; b.style.height = "auto"; });
     const H = Math.max(...boxes.map((b) => b.offsetHeight));
     boxes.forEach((b) => (b.style.height = H + "px"));
