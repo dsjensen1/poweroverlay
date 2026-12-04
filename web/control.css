@@ -213,3 +213,14 @@ input[type=color] { width: 100%; height: 36px; background: var(--bg); border: 1p
 
 .ghost.sm { padding: 5px 10px; font-size: 12px; border-radius: 999px; }
 .upd #updText { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* værts-bokse i preview */
+#hostBoxes { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.hostbox { position: absolute; border: 2px dashed #f5c542; background: rgba(245,197,66,.06); cursor: ew-resize; pointer-events: auto; border-radius: 2px; }
+.hostbox:hover { background: rgba(245,197,66,.14); }
+.hostbox.locked { pointer-events: none; opacity: .4; }
+#hostTools[hidden] { display: none; }
+
+.host-rows { display: grid; gap: 10px; }
+.host-row { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.hr-head { display: flex; justify-content: space-between; align-items: center; }

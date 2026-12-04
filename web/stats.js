@@ -91,6 +91,14 @@
     formGood:      { label: "God dag (form)", short: "GOD DAG", fmt: "dec2" },
   };
 
+  const SOCIALS = [
+    { key: "x", label: "X" },
+    { key: "instagram", label: "Instagram" },
+    { key: "twitch", label: "Twitch" },
+    { key: "facebook", label: "Facebook" },
+    { key: "tiktok", label: "TikTok" },
+  ];
+
   const SOURCES = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Ligaen + Playoffs", both: "Ligaen → Playoffs" };
 
   /**
@@ -461,6 +469,17 @@
           maps: !item.formBars ? [] : last.map((m) => ({ r: m.r, w: m.w, map: (m.map || "").replace(/^de_/, "").slice(0, 3), opp: m.opp })),
         };
       }
+      case "hosts": {
+        const hosts = (item.hosts || []).filter((h) => h && (h.first || h.nick || h.last)).slice(0, 4);
+        if (!hosts.length) return null;
+        return {
+          layout: "hosts", tone: "focus", noData: true,
+          hosts: hosts.map((h) => ({
+            role: h.role || "", first: h.first || "", nick: h.nick || "", last: h.last || "",
+            socials: SOCIALS.filter((s) => h[s.key]).map((s) => ({ key: s.key, label: s.label, handle: h[s.key] })),
+          })),
+        };
+      }
       case "bracket": {
         const br = ctx.overview && ctx.overview.bracket;
         if (!br || !br.sections || !br.sections.length) return null;
@@ -542,8 +561,9 @@
     topic: "Emne-kort",
     bracket: "Bracket",
     form: "Form og stabilitet",
+    hosts: "Værter",
     podium: "Podie",
   };
 
-  global.PS = { quantile, formStats, podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
+  global.PS = { SOCIALS, quantile, formStats, podiumFromBracket, combineRaw, normalize, METRICS, SOURCES, fmt, buildGraphic, columnValue, logoSrc, autoMvp, TYPE_LABELS, allTeams, allPlayers, teamInfo };
 })(window);

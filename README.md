@@ -56,6 +56,7 @@ Kontrolpanelet kan også dokkes direkte i OBS: Docks → Custom Browser Docks �
 | Podie | 1., 2. og 3. plads. Udregnes automatisk fra bracketen: finalens vinder, finalens taber og taberen af LB-finalen. Hver plads kan også vælges manuelt. |
 | Form og stabilitet | Viser kun **Dårlig dag, Normal dag og God dag** for Ligaen Playoffs, Ligaen (grundspil) eller Ligaen + Playoffs, med periode og antal maps. Søjler med rating pr. map kan slås til. Forklaringen (25 % dårligste · midterste 50 % · 25 % bedste) kan slås fra. Tallene beregnes som på powerstats.dk og matcher fanerne *Ligaen* og *Playoff · Ligaen*. Kan også vises som sektion på MVP- og spillerkortet. |
 | Lower third | Smal bjælke nederst med spiller og 3–4 stats, til når I snakker over gameplay. |
+| Værter | 1–4 bokse, én pr. vært, med rolle, navn (fornavn **"nickname"** efternavn) og sociale medier: X, Instagram, Twitch, Facebook og TikTok. Boksene har altid samme størrelse og står på samme vandrette linje. Hver boks trækkes sideværts i preview. Trækker du i det tomme område, flyttes hele rækken op eller ned. Med sidehåndtagene ændres bredden på alle bokse på én gang, og **Fordel værterne jævnt** stiller dem op igen. Egne ikoner til de sociale medier kan uploades under Indstillinger. Ellers vises platformens navn. |
 | Emne-kort | Segment-titel med jeres logo, f.eks. "Playoff-recap". |
 
 **Datakilder** (vælges pr. grafik; standard sættes under Indstillinger → Data):

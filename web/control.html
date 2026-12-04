@@ -38,6 +38,7 @@
           <div class="safe" id="safe"></div>
           <div class="gl gv" id="guideV"></div>
           <div class="gl gh" id="guideH"></div>
+          <div id="hostBoxes"></div>
           <div class="box" id="box"><span class="tag" id="boxTag"></span>
             <i class="h nw" data-h="nw" title="Træk for at skalere"></i><i class="h ne" data-h="ne" title="Træk for at skalere"></i>
             <i class="h sw" data-h="sw" title="Træk for at skalere"></i><i class="h se" data-h="se" title="Træk for at skalere"></i>
@@ -62,6 +63,7 @@
           <button class="ghost" id="bReplay" title="Afspil animationen igen">▶ Afspil</button>
           <button class="lock" id="bLock">🔓 Lås</button>
           <button class="ghost" id="bLockAll">Lås alle</button>
+          <span id="hostTools" hidden><button class="ghost" id="bHostsEven" title="Fordel værterne med lige stor afstand">Fordel værterne jævnt</button></span>
         </div>
         <details class="look" id="lookBox">
           <summary>🎨 Tilpas udseende for denne grafik</summary>
@@ -137,6 +139,7 @@
               </optgroup>
               <optgroup label="Show">
                 <option value="topic">Emne-kort (segment-titel)</option>
+                <option value="hosts">Værter (navn, nickname og sociale medier)</option>
               </optgroup>
             </select>
           </label>
@@ -209,6 +212,12 @@
             <label>Statistik <select name="metric" id="fMetric"></select></label>
             <label data-for="custom">Sortering <select name="dir"><option value="desc">Bedst først</option><option value="asc">Dårligst først</option></select></label>
             <label>Antal spillere <input name="count" type="number" min="1" max="10" value="5"></label>
+          </div>
+
+          <div data-for="hosts" class="picker">
+            <label>Værter <span class="hint">(op til 4 · hver vært får sin egen boks)</span></label>
+            <div id="hostRows" class="host-rows"></div>
+            <button type="button" class="ghost" id="bAddHost">+ Tilføj vært</button>
           </div>
 
           <label data-for="topic">Lille tekst over titlen <input name="kicker" type="text" placeholder="Næste emne"></label>
@@ -285,6 +294,9 @@
           <button type="button" class="ghost" id="btnCheckUpdate">Tjek for opdatering</button>
           <span class="hint" id="updStatus" style="align-self:center;margin:0"></span>
         </div>
+
+        <h3>Ikoner til sociale medier <span class="hint">(valgfrit – bruges på værts-scenen, ellers vises navnet)</span></h3>
+        <div class="logos" id="socialIcons"></div>
 
         <h3>PowerStats API</h3>
         <label>API-nøgle <input name="apiKey" type="password" placeholder="Uændret" autocomplete="off"></label>

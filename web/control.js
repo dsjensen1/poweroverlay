@@ -11,7 +11,7 @@
 
   const S = {
     config: {}, players: [], league: [], seasonPlayers: [], standings: [], overview: null, photos: {}, psPhotos: {}, items: [],
-    formPlayers: [], formStats: [], formTeams: [],
+    formPlayers: [], formStats: [], formTeams: [], formHosts: [],
     selected: 0, liveCueId: null, editingId: null,
   };
 
@@ -65,7 +65,8 @@
     return { ...p, logoSrc: PS.logoSrc(p.logo), photo };
   }
 
-  const defaultLayout = (item) => ({ x: 960, y: item && item.type === "lower" ? 930 : 540, scale: Number(S.config.defaultScale) || 1 });
+  const defaultLayout = (item) => ({ x: 960, y: item && item.type === "lower" ? 930 : item && item.type === "hosts" ? 880 : 540, scale: Number(S.config.defaultScale) || 1 });
+  const isHosts = (it) => it && it.type === "hosts";
   const layoutOf = (item) => ({ ...defaultLayout(item), ...(item.layout || {}) });
 
   function resolve(item) {
@@ -106,6 +107,7 @@
       const auto = PS.podiumFromBracket(ctx());
       sub = [0, 1, 2].map((i) => `${i + 1}. ${(item.podium && item.podium[i]) || auto[i] || "?"}`).join("  ");
     } else if (item.type === "bracket") sub = "Hele slutspillet fra PowerStats";
+    else if (item.type === "hosts") sub = (item.hosts || []).map((h) => h.nick || h.first || h.last).join(" · ");
     else {
       const g = S.players.length ? resolve(item) : null;
       sub = (g && g.rows ? g.rows.map((r) => r.player.name).join(", ") : "") + src;
@@ -353,10 +355,36 @@
   }
 
   // tegner markeringsboksen omkring grafikken i preview
+  function drawHostBoxes(it, b) {
+    const wrapEl = $("#hostBoxes");
+    const list = it && isHosts(it) && b && b.hosts ? b.hosts : [];
+    while (wrapEl.children.length > list.length) wrapEl.lastChild.remove();
+    while (wrapEl.children.length < list.length) {
+      const d = document.createElement("div");
+      d.className = "hostbox"; d.dataset.i = wrapEl.children.length;
+      d.title = "Træk for at flytte værten sideværts";
+      wrapEl.appendChild(d);
+    }
+    list.forEach((h, i) => {
+      const d = wrapEl.children[i];
+      // lidt indrykket, så hjørne- og sidehåndtagene på den store boks stadig kan nås
+      d.style.left = h.x * ps + 8 + "px"; d.style.top = h.y * ps + 8 + "px";
+      d.style.width = Math.max(10, h.w * ps - 16) + "px"; d.style.height = Math.max(10, h.h * ps - 16) + "px";
+      d.classList.toggle("locked", !!it.locked);
+    });
+    $("#hostTools").hidden = !isHosts(it);
+  }
+
   function tickBox() {
     const f = frame();
-    const b = f && f.__bounds ? f.__bounds() : null;
+    let b = f && f.__bounds ? f.__bounds() : null;
     const it = curItem();
+    if (b && it && isHosts(it) && b.hosts && b.hosts.length) {
+      // omkreds af alle værts-bokse (selve rækken er 1920 bred)
+      const x1 = Math.min(...b.hosts.map((h) => h.x)), x2 = Math.max(...b.hosts.map((h) => h.x + h.w));
+      b = { ...b, x: x1, w: x2 - x1 };
+    }
+    drawHostBoxes(it, b);
     if (b && it) {
       lastBounds = b;
       box.style.left = b.x * ps + "px";
@@ -381,7 +409,11 @@
       scale: Math.round(clamp(layout.scale, 0.3, 1.6) * 100) / 100,
     };
     if (layout.rot) it.layout.rot = Math.round(clamp(layout.rot, -45, 45) * 10) / 10;
-    if (layout.w) it.layout.w = Math.round(clamp(layout.w, 400, 1900));
+    if (isHosts(it)) {
+      it.layout.x = 960;                                     // værterne står altid på samme vandrette linje
+      if (layout.w) it.layout.w = Math.round(clamp(layout.w, 280, 900));
+      if (Array.isArray(layout.hx)) it.layout.hx = layout.hx.map((v) => Math.round(clamp(v, 0, 1920)));
+    } else if (layout.w) it.layout.w = Math.round(clamp(layout.w, 400, 1900));
     frame()?.__place?.(it.layout, it.style || {});
     refreshEditor();
     if (save) saveRundown(400);
@@ -419,7 +451,7 @@
       py: st0.photoY || 0, pz: st0.photoZoom || 100,
       mx: e.clientX, my: e.clientY, l: { ...l },
       cx: wr.left + l.x * ps, cy: wr.top + l.y * ps,   // grafikkens centrum på skærmen
-      w0: l.w || (lastBounds ? lastBounds.ow : 1200),
+      w0: l.w || (isHosts(it) ? 470 : lastBounds ? lastBounds.ow : 1200),
     };
     drag.d0 = Math.max(10, Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy));
     box.setPointerCapture(e.pointerId);
@@ -435,7 +467,11 @@
       setPhotoPos(drag.py - dy, drag.pz);
       return;
     }
-    if (drag.mode === "move") {
+    if (drag.mode === "move" && isHosts(curItem())) {
+      let y = L.y + (e.clientY - drag.my) / ps;
+      [, y] = snap(960, y);
+      L.y = y;
+    } else if (drag.mode === "move") {
       let x = L.x + (e.clientX - drag.mx) / ps;
       let y = L.y + (e.clientY - drag.my) / ps;
       [x, y] = snap(x, y);
@@ -446,8 +482,12 @@
     } else {
       const dx = (e.clientX - drag.mx) / ps;                 // i 1920-koordinater
       const sign = drag.h === "e" ? 1 : -1;
-      L.w = clamp(drag.w0 + (sign * dx) / drag.l.scale, 400, 1900);
-      L.x = drag.l.x + ((L.w - drag.w0) * drag.l.scale * sign) / 2;
+      if (isHosts(curItem())) {
+        L.w = clamp(drag.w0 + (sign * dx) / drag.l.scale, 280, 900);
+      } else {
+        L.w = clamp(drag.w0 + (sign * dx) / drag.l.scale, 400, 1900);
+        L.x = drag.l.x + ((L.w - drag.w0) * drag.l.scale * sign) / 2;
+      }
     }
     applyLayout(L, { save: false, pushLive: false });
   });
@@ -628,6 +668,43 @@
   $("#bPhotoDrag").onclick = () => togglePhotoMode(!photoMode);
   $("#bPhotoReset").onclick = () => setPhotoPos(0, 100);
 
+  // ---------- værter: flyt hver boks sideværts
+  let hdrag = null;
+  $("#hostBoxes").addEventListener("pointerdown", (e) => {
+    const d = e.target.closest(".hostbox"); if (!d) return;
+    const it = curItem(); if (!it) return;
+    if (it.locked) return toast("Grafikken er låst – klik på 🔒 for at låse op");
+    const l = layoutOf(it);
+    const hb = (frame()?.__bounds?.() || {}).hosts || [];
+    // nuværende midtpunkter i rækkens egne koordinater (rækken er skaleret om x = 960)
+    const hx = hb.map((h) => 960 + (h.x + h.w / 2 - 960) / (l.scale || 1));
+    hdrag = { i: Number(d.dataset.i), mx: e.clientX, hx, l };
+    d.setPointerCapture(e.pointerId);
+    e.preventDefault(); e.stopPropagation();
+  });
+  $("#hostBoxes").addEventListener("pointermove", (e) => {
+    if (!hdrag) return;
+    const hx = hdrag.hx.slice();
+    let x = hdrag.hx[hdrag.i] + (e.clientX - hdrag.mx) / ps / (hdrag.l.scale || 1);
+    $("#guideV").classList.remove("on");
+    if ($("#optSnap").checked && Math.abs(x - 960) < SNAP) { x = 960; $("#guideV").classList.add("on"); }
+    hx[hdrag.i] = x;
+    applyLayout({ ...hdrag.l, hx }, { save: false, pushLive: false });
+  });
+  const endH = () => {
+    if (!hdrag) return;
+    hdrag = null; $("#guideV").classList.remove("on");
+    const it = curItem(); if (it) applyLayout(layoutOf(it));
+  };
+  $("#hostBoxes").addEventListener("pointerup", endH);
+  $("#hostBoxes").addEventListener("pointercancel", endH);
+  $("#bHostsEven").onclick = () => {
+    const it = curItem(); if (!it || it.locked) return;
+    const l = layoutOf(it); delete l.hx;
+    if (it.layout) delete it.layout.hx;
+    applyLayout(l);
+  };
+
   $("#optGuides").addEventListener("change", (e) => layer.classList.toggle("noguides", !e.target.checked));
 
   function applyPreviewBg() {
@@ -708,6 +785,8 @@
     form.dataset.type = t;
     $$("[data-for]", form).forEach((el) => el.classList.toggle("off", !el.dataset.for.split(" ").includes(t)));
     $("#teamLabel").textContent = TEAM_LABEL[t] || "Hold";
+    if (t === "hosts" && !S.formHosts.length) S.formHosts = [{}, {}];
+    if (t === "hosts") renderHostRows();
     $("#statHint").textContent = t === "lower" ? "(vælg op til 4)" : "(vælg op til 8)";
     const opt = $("#fPlayer").options[0];
     if (opt) opt.textContent = t === "mvp" ? "(Auto – bedste spiller på mesterholdet)" : "– vælg spiller –";
@@ -793,6 +872,27 @@
     renderTeamChecks();
   });
 
+  // ---------- værter i formularen
+  const HOST_FIELDS = [["role", "Rolle (valgfri)", "Vært"], ["first", "Fornavn", "Daniel"], ["nick", "Nickname (vises med fed)", "Dani"], ["last", "Efternavn", "Jensen"]];
+  function renderHostRows() {
+    $("#hostRows").innerHTML = S.formHosts.map((h, i) => `
+      <div class="host-row" data-i="${i}">
+        <div class="hr-head"><b>Vært ${i + 1}</b><button type="button" class="link" data-del="${i}">Fjern</button></div>
+        <div class="grid2">${HOST_FIELDS.map(([k, l, ph]) => `<label>${l}<input type="text" data-k="${k}" value="${esc(h[k] || "")}" placeholder="${ph}"></label>`).join("")}</div>
+        <div class="grid2">${PS.SOCIALS.map((s) => `<label>${s.label}<input type="text" data-k="${s.key}" value="${esc(h[s.key] || "")}" placeholder="@brugernavn"></label>`).join("")}</div>
+      </div>`).join("") || `<p class="hint">Ingen værter endnu.</p>`;
+    $("#bAddHost").disabled = S.formHosts.length >= 4;
+  }
+  $("#hostRows").addEventListener("input", (e) => {
+    const inp = e.target.closest("input[data-k]"); if (!inp) return;
+    S.formHosts[Number(inp.closest(".host-row").dataset.i)][inp.dataset.k] = inp.value;
+  });
+  $("#hostRows").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    S.formHosts.splice(Number(b.dataset.del), 1); renderHostRows();
+  });
+  $("#bAddHost").onclick = () => { if (S.formHosts.length < 4) { S.formHosts.push({}); renderHostRows(); } };
+
   function readForm() {
     const old = S.editingId ? S.items.find((x) => x.id === S.editingId) : null;
     const t = F.type.value;
@@ -820,6 +920,12 @@
     if (["mvp", "player", "form"].includes(t)) {
       if (F.formBars.checked) it.formBars = true;
       if (!F.formNote.checked) it.formNote = false;
+    }
+    if (t === "hosts") {
+      const clean = S.formHosts.map((h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v)))
+        .filter((h) => h.first || h.nick || h.last);
+      if (!clean.length) return { error: "Skriv navn på mindst én vært" };
+      it.hosts = clean;
     }
     if (t === "podium") {
       const pod = [F.pod1.value, F.pod2.value, F.pod3.value];
@@ -850,6 +956,7 @@
     S.editingId = null;
     form.reset();
     S.formPlayers = []; S.formStats = []; S.formTeams = [];
+    S.formHosts = [{}, {}]; renderHostRows();
     renderChips(); syncFormType();
     $("#btnSaveItem").textContent = "Tilføj til rundown";
     $("#addSummary").textContent = "+ Tilføj grafik";
@@ -883,6 +990,7 @@
     S.formPlayers = (it.players || []).slice();
     S.formStats = (it.stats || []).slice();
     S.formTeams = (it.teams || (it.team ? [it.team] : [])).slice();
+    S.formHosts = (it.hosts || []).map((h) => ({ ...h })); renderHostRows();
     renderChips(); syncFormType();
     $("#btnSaveItem").textContent = "Gem ændringer";
     $("#addSummary").textContent = `✎ Redigér element ${i + 1}`;
@@ -977,6 +1085,12 @@
     f.apiKey.placeholder = c.hasApiKey ? "Gemt – skriv ny for at skifte" : "Ikke sat (playoff-tal virker uden)";
     $("#thShow").src = assetUrl("show-logo");
     $("#brandLogo").src = assetUrl("show-logo");
+    $("#socialIcons").innerHTML = PS.SOCIALS.map((s) => {
+      const has = (c.assets || {})["icon-" + s.key];
+      return `<div class="logo-card"><div class="thumb">${has ? `<img src="${assetUrl("icon-" + s.key)}" alt="">` : `<span class="hint">${esc(s.label)}</span>`}</div>
+        <div><b>${esc(s.label)}</b><button type="button" class="link" data-icon="${s.key}">${has ? "Skift" : "Upload"} ikon…</button>
+        ${has ? `<button type="button" class="link" data-icon-del="${s.key}">Fjern</button>` : ""}</div></div>`;
+    }).join("");
     $("#urlOverlay").textContent = location.origin + "/overlay";
     $("#urlControl").textContent = location.origin + "/control";
     showHotkeyStatus(c.hotkeyStatus);
@@ -1018,6 +1132,18 @@
     await frame()?.__reloadConfig?.(); showPreview(curItem());
     toast("Logo opdateret");
   })));
+
+  $("#socialIcons").addEventListener("click", async (e) => {
+    const up = e.target.closest("[data-icon]"), del = e.target.closest("[data-icon-del]");
+    if (up) pickFile(async (dataUrl) => {
+      const r = await api("/api/asset", { name: "icon-" + up.dataset.icon, dataUrl });
+      S.config.assets = r.assets; fillSettings(); await frame()?.__reloadConfig?.(); showPreview(curItem()); toast("Ikon gemt");
+    });
+    if (del) {
+      const r = await api("/api/asset", { name: "icon-" + del.dataset.iconDel, delete: true });
+      S.config.assets = r.assets; fillSettings(); await frame()?.__reloadConfig?.(); showPreview(curItem());
+    }
+  });
 
   async function reloadConfig() {
     S.config = await api("/api/config");

@@ -293,6 +293,37 @@
       </div>`);
   }
 
+  /** Værter: én boks pr. vært – samme størrelse, samme vandrette linje, hver kan flyttes sideværts. */
+  function renderHosts(g) {
+    const icon = (s) => (config.assets || {})["icon-" + s.key]
+      ? `<img class="si-img" src="${asset("icon-" + s.key)}" alt="${esc(s.label)}">`
+      : `<span class="si-txt">${esc(s.label)}</span>`;
+    return `<div class="hosts-row">${g.hosts.map((h, i) => `
+      <div class="hbox panel a-row" data-i="${i}">
+        <div class="accent-bar"></div>
+        ${h.role ? `<div class="hb-role mask"><span class="a-head">${esc(h.role)}</span></div>` : ""}
+        <div class="hb-name">${h.first ? `<span>${esc(h.first)}</span>` : ""}${h.nick ? `<b>“${esc(h.nick)}”</b>` : ""}${h.last ? `<span>${esc(h.last)}</span>` : ""}</div>
+        ${h.socials.length ? `<div class="hb-soc">${h.socials.map((s) => `<div class="soc">${icon(s)}<span class="sh">${esc(s.handle)}</span></div>`).join("")}</div>` : ""}
+      </div>`).join("")}</div>`;
+  }
+
+  /** Placerer værts-boksene: fælles bredde og højde, hver på sin egen x-position. */
+  function layoutHosts(el, l) {
+    const row = el.querySelector(".hosts-row");
+    if (!row) return;
+    const boxes = [...row.querySelectorAll(".hbox")];
+    const W = Number(l.w) || 470, n = boxes.length;
+    boxes.forEach((b) => { b.style.width = W + "px"; b.style.height = "auto"; });
+    const H = Math.max(...boxes.map((b) => b.offsetHeight));
+    boxes.forEach((b) => (b.style.height = H + "px"));
+    row.style.height = H + "px";
+    const gap = Math.min(W + 40, 1800 / n);
+    boxes.forEach((b, i) => {
+      const x = (l.hx && l.hx[i] != null) ? l.hx[i] : 960 + (i - (n - 1) / 2) * gap;
+      b.style.left = Math.round(x - W / 2) + "px";
+    });
+  }
+
   function renderLower(g) {
     const p = g.player;
     return `
@@ -344,10 +375,11 @@
   /** Placerer grafikken på hele pixels (skarp tekst). layout: {x, y, scale, rot, w} */
   function place(el, layout, style) {
     if (style !== undefined) applyStyle(el, style);
-    const l = layout || {};
+    const l = { ...(layout || {}) };
+    if (el.querySelector(".hosts-row")) { layoutHosts(el, l); l.x = 960; }
     const sc = Number(l.scale) || Number(config.defaultScale) || 1;
     const rot = Number(l.rot) || 0;
-    if (l.w) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
+    if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
     else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.round((l.x ?? 960) - w / 2) + "px";
@@ -374,7 +406,7 @@
   }
   window.__heroPos = heroPos;
 
-  const RENDER = { form: renderForm, bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
+  const RENDER = { hosts: renderHosts, form: renderForm, bracket: renderBracket, podium: renderPodium, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
 
   function build(g) {
     const el = document.createElement("div");
@@ -411,14 +443,16 @@
   }
 
   async function animateIn(el) {
-    const panel = el.querySelector(".panel");
-    const bar = el.querySelector(".accent-bar");
     const jobs = [];
-    jobs.push(anim(panel, [
-      { clipPath: "inset(0 100% 0 0)", opacity: 1 },
-      { clipPath: "inset(0 0% 0 0)", opacity: 1 },
-    ], { duration: 750, easing: EASE_WIPE }));
-    jobs.push(anim(bar, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 500, delay: 150, easing: EASE_IN }));
+    // én wipe pr. panel (værts-scenen har en boks pr. vært, der kommer ind efter hinanden)
+    el.querySelectorAll(".panel").forEach((panel, i) => {
+      jobs.push(anim(panel, [
+        { clipPath: "inset(0 100% 0 0)", opacity: 1 },
+        { clipPath: "inset(0 0% 0 0)", opacity: 1 },
+      ], { duration: 750, delay: i * 140, easing: EASE_WIPE }));
+      const bar = panel.querySelector(":scope > .accent-bar") || (i === 0 ? el.querySelector(".accent-bar") : null);
+      if (bar) jobs.push(anim(bar, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 500, delay: 150 + i * 140, easing: EASE_IN }));
+    });
     el.querySelectorAll(".a-hero").forEach((h) => jobs.push(anim(h, [
       { transform: "scale(1.15)", opacity: 0 }, { transform: "scale(1)", opacity: 1 },
     ], { duration: 1100, delay: 250, easing: EASE_IN })));
@@ -455,9 +489,9 @@
       { transform: "translateY(0)" }, { transform: "translateY(-110%)" },
     ], { duration: 300, delay: 80, easing: EASE_OUT })));
     const delay = Math.min(300, rows.length * 30) + 120;
-    jobs.push(animOut(el.querySelector(".panel"), [
+    el.querySelectorAll(".panel").forEach((panel, i) => jobs.push(animOut(panel, [
       { clipPath: "inset(0 0 0 0%)" }, { clipPath: "inset(0 0 0 100%)" },
-    ], { duration: 520, delay, easing: EASE_WIPE }));
+    ], { duration: 520, delay: delay + i * 60, easing: EASE_WIPE })));
     await Promise.all(jobs);
     el.remove();
   }
@@ -549,7 +583,8 @@
   window.__bounds = () => {
     if (!current) return null;
     const r = current.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: r.width, h: r.height, ow: current.offsetWidth, oh: current.offsetHeight };
+    const hosts = [...current.querySelectorAll(".hbox")].map((b) => { const q = b.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width, h: q.height }; });
+    return { x: r.left, y: r.top, w: r.width, h: r.height, ow: current.offsetWidth, oh: current.offsetHeight, hosts };
   };
   window.__reloadConfig = loadConfig;
   init();
