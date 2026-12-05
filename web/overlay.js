@@ -487,6 +487,27 @@
     if (el.isConnected) fontScale(el, el._fs);
   }
 
+  /** Gør tekst mindre, hvis den stikker ud over sit panel. Returnerer true hvis noget blev ændret. */
+  function fitText(el) {
+    let changed = false;
+    for (let round = 0; round < 25; round++) {
+      let any = false;
+      for (const p of el.querySelectorAll(".panel")) {
+        const pr = p.getBoundingClientRect(), z = 1;
+        const nodes = [...p.querySelectorAll("*")].filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()));
+        for (const n of nodes) {
+          const r = n.getBoundingClientRect();
+          const over = r.right > pr.right - 8 * z || n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow !== "visible";
+          if (!over) continue;
+          const fs = parseFloat(getComputedStyle(n).fontSize);
+          if (fs > 10) { n.style.fontSize = (fs * 0.94).toFixed(2) + "px"; any = changed = true; }
+        }
+      }
+      if (!any) break;
+    }
+    return changed;
+  }
+
   /** Skalerer al tekst i grafikken (kun elementer med egen tekst, så bokse/billeder ikke ændres). */
   function fontScale(el, f) {
     const nodes = [...el.querySelectorAll("*")].filter((n) =>
@@ -528,6 +549,15 @@
           pw = Math.max(600, want);
           el.style.setProperty("--pw", pw + "px");
         }
+        // tekst, der ikke kan være i bredden (fx lange ord i store titler), gøres mindre, til alt er synligt
+        if (fitText(el)) {
+          for (let i = 0; i < 4; i++) {
+            const want = Math.round(el.offsetHeight * R);
+            if (Math.abs(want - pw) < 2) break;
+            pw = Math.max(600, want); el.style.setProperty("--pw", pw + "px");
+          }
+          fitText(el);
+        }
         // kan grafikken ikke blive smal nok, gøres panelet højere, så formatet passer præcist
         const missing = Math.round(el.offsetWidth / R) - el.offsetHeight;
         if (missing > 0 && panels.length) {
@@ -537,7 +567,10 @@
       }
       l.y = FULL_H / 2;
       // "cover": fyld hele billedet uden kanter (højst få pixels beskæres)
-      sc = Math.max(1920 / el.offsetWidth, FULL_H / el.offsetHeight) * 1.004; // lille overlap mod afrundings-kanter
+      // Fyld hele billedet, men aldrig så meget at indhold skæres væk: passer formatet (næsten) præcist,
+      // fyldes kanterne helt ud (højst få pixels); ellers skaleres så alt indhold er synligt.
+      const sx = 1920 / el.offsetWidth, sy = FULL_H / el.offsetHeight;
+      sc = Math.max(sx, sy) / Math.min(sx, sy) < 1.008 ? Math.max(sx, sy) * 1.002 : Math.min(sx, sy);
       if (hosts) {
         const bx = [...el.querySelectorAll(".hbox")];
         const L = Math.min(...bx.map((b) => b.offsetLeft)), R = Math.max(...bx.map((b) => b.offsetLeft + b.offsetWidth));

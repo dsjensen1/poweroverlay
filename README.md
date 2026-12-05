@@ -5,6 +5,10 @@ Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
 - **Kontrolpanelet** åbner i sit eget programvindue. Her ligger rundown/queue, preview og layout-editor.
 - **Overlayet** er en OBS Browser Source med animerede grafikker.
 
+## Rundown-flow
+
+**NÆSTE** og **◀** går altid ud fra den aktuelle scene, altså den scenetimeren kører for. Det gælder også, selvom du har klikket på en anden grafik i rundown for at se den i preview, eller har vist en grafik udenom. Et dobbelttryk springer ikke to scener frem. **TAKE** viser den grafik, du har valgt. Trykker du **▶** på den scene, der står som næste, svarer det til NÆSTE.
+
 ## Åbn/luk en grafik udenom rundown
 
 Hver grafik i rundown har en **▶**-knap. Den viser grafikken med det samme uden at flytte rundown-flowet, og den bliver til **■**, som lukker den igen. Mens den er åben, står der "NÆSTE fortsætter herfra" ved det element, flowet er nået til. **NÆSTE** går derfra, også når grafikken er lukket igen. En grafiks egen hotkey virker på samme måde: tryk én gang for at åbne og igen for at lukke.

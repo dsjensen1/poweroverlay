@@ -132,13 +132,13 @@
       const ok = S.players.length === 0 || !!resolve(it);
       const live = it.id === S.liveCueId;
       return `
-      <li class="cue ${i === S.selected ? "selected" : ""} ${live ? "live" : ""} ${S.liveCueId && S.flowCueId === it.id && !live ? "peek-flow" : ""} ${ok ? "" : "invalid"}" data-i="${i}" draggable="true">
+      <li class="cue ${i === S.selected ? "selected" : ""} ${live ? "live" : ""} ${S.segment && S.segment.id === it.id && !live ? "peek-flow" : ""} ${ok ? "" : "invalid"}" data-i="${i}" draggable="true">
         <div class="grip" title="Træk for at ændre rækkefølge">⋮⋮</div>
         <div class="n">${i + 1}</div>
         <div>
           <div class="t"><span class="chip type">${esc(live ? "LIVE" : d.label)}</span>${esc(d.title)}
             ${it.hotkey ? `<span class="chip hk">${esc(it.hotkey)}</span>` : ""}${it.locked ? `<span class="chip lk">🔒</span>` : ""}</div>
-          <div class="s">${esc(ok ? d.sub : "Ingen data til denne grafik")}${S.liveCueId && S.flowCueId === it.id && !live ? ` <span class="flow-note">· NÆSTE fortsætter herfra</span>` : ""}</div>
+          <div class="s">${esc(ok ? d.sub : "Ingen data til denne grafik")}${S.segment && S.segment.id === it.id && !live ? ` <span class="flow-note">· aktuel scene – NÆSTE fortsætter herfra</span>` : ""}</div>
         </div>
         <div class="acts">
           <button data-act="toggle" class="tgl ${live ? "on" : ""}" title="${live ? "Luk grafikken" : "Vis grafikken med det samme – rundown-rækkefølgen og NÆSTE påvirkes ikke"}">${live ? "■" : "▶"}</button>
@@ -192,43 +192,47 @@
     if (g) f.__show(g, item.id); else f.__hide();
   }
 
+  /** Hvor rundown-flowet er nået til: den scene, timeren kører for (delt mellem alle kontrolpaneler via serveren). */
+  const flowIndex = () => (S.segment ? S.items.findIndex((x) => x.id === S.segment.id) : -1);
+  const titleOf = (it) => { if (!it) return ""; try { return it.title || resolve(it)?.title || ""; } catch (e) { return it.title || ""; } };
+
   async function take(i = S.selected, peek = false) {
     const item = S.items[i];
     if (!item) return;
     const g = resolve(item);
     if (!g) return toast("Ingen data til denne grafik", true);
+    if (take._busy) return; // dobbelttryk må ikke springe to scener frem
+    take._busy = true;
     try {
-      // "næste" følger rundown-flowet – også når en grafik vises udenom (åbn/luk)
-      const flowIdx = peek ? S.items.findIndex((x) => x.id === S.flowCueId) : i;
-      const nx = S.items[flowIdx + 1];
-      let nextTitle = "";
-      if (nx) { try { nextTitle = nx.title || resolve(nx)?.title || ""; } catch (e) { /* ignore */ } }
+      const fi = flowIndex();
+      // ▶ på den scene, der står som næste i flowet, er det samme som NÆSTE: flowet går videre
+      if (peek && (fi < 0 || i === fi + 1 || i === fi)) peek = false;
+      const pos = peek ? fi : i;
+      const nextTitle = titleOf(S.items[pos + 1]);
       const body = { graphic: { ...g, nextTitle }, cueId: item.id };
       // scenens timer starter forfra, når flowet går videre til en ny scene (ikke ved åbn/luk udenom)
       if (!peek && (!S.segment || S.segment.id !== item.id)) {
         body.segment = { id: item.id, title: item.title || g.title || "", planSec: Number(item.planSec) || 0,
           showStart: S.segment?.showStart || Date.now() / 1000 + (S.clockOff || 0) / 1000 };
       }
-      await api("/api/show", body);
+      const st = await api("/api/show", body);
+      if (st && "segment" in st) S.segment = st.segment || null;
       S.liveCueId = item.id;
-      if (!peek) { S.flowCueId = item.id; S.peekClosed = false; }
-      renderRundown();
+      renderRundown(); renderSegBar();
       clearTimeout(take._auto);
       if (Number(item.autoOut) > 0) {
         take._auto = setTimeout(() => { if (S.liveCueId === item.id) out(); }, Number(item.autoOut) * 1000);
       }
     } catch (e) { toast("TAKE fejlede: " + e.message, true); }
+    finally { setTimeout(() => (take._busy = false), 350); }
   }
 
   async function step(dir) {
-    if (!S.items.length) return;
-    // NÆSTE/FORRIGE går ud fra det sidste element i flowet – ikke en grafik, der er åbnet udenom
-    // efter en åbn/luk-grafik fortsætter NÆSTE fra flowet
-    const ref = (S.liveCueId || S.peekClosed) ? S.flowCueId : null;
-    const liveIdx = ref ? S.items.findIndex((x) => x.id === ref) : -1;
-    let i;
-    if (liveIdx === -1) i = dir > 0 ? S.selected : S.selected - 1;
-    else i = liveIdx + dir;
+    if (!S.items.length || take._busy) return;
+    // NÆSTE/FORRIGE går altid ud fra flowet (den aktuelle scene) – ikke fra det, der er klikket på i rundown,
+    // og ikke fra en grafik, der er åbnet udenom. Uden scene i gang starter den ved den valgte grafik.
+    const fi = flowIndex();
+    const i = fi < 0 ? (dir > 0 ? S.selected : S.selected - 1) : fi + dir;
     if (i < 0) return toast("Første element i rundown");
     if (i >= S.items.length) return toast("Sidste element i rundown");
     select(i);
@@ -236,10 +240,8 @@
   }
 
   async function out() {
-    try {
-      const wasPeek = !!S.liveCueId && S.liveCueId !== S.flowCueId;
-      await api("/api/hide", {}); S.liveCueId = null; S.peekClosed = wasPeek && !!S.flowCueId; renderRundown();
-    } catch (e) { toast("OUT fejlede: " + e.message, true); }
+    try { await api("/api/hide", {}); S.liveCueId = null; renderRundown(); }
+    catch (e) { toast("OUT fejlede: " + e.message, true); }
   }
 
   /** Åbn/luk én bestemt grafik uden at flytte rundown-flowet (bruges af ▶/■-knappen og grafikkens hotkey). */
