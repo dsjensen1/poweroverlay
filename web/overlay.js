@@ -397,6 +397,20 @@
   }
 
   /** Værter: én boks pr. vært – samme størrelse, samme vandrette linje, hver kan flyttes sideværts. */
+  /** Sponsorbar: gør logoerne mindre, til de alle kan være i baren. */
+  function fitSponsors(el) {
+    const box = el.querySelector(".sp-logos"); if (!box) return;
+    const items = [...box.querySelectorAll(".sp-item")];
+    box.classList.remove("squeeze");
+    items.forEach((it) => { it.style.removeProperty("height"); it.style.removeProperty("padding"); });
+    let h = 84;
+    for (let i = 0; i < 40 && box.scrollWidth > box.clientWidth + 1 && h > 30; i++) {
+      h -= 3;
+      items.forEach((it) => { it.style.height = h + "px"; it.style.padding = `${Math.round(h * 0.12)}px ${Math.round(h * 0.19)}px`; });
+    }
+    if (box.scrollWidth > box.clientWidth + 1) box.classList.add("squeeze"); // allersidste udvej
+  }
+
   function renderSponsors(g) {
     const logos = g.sponsors.filter((s) => s.logo).map((s) => `
       <div class="sp-item a-row ${g.whiteTiles ? "white" : ""}"><img src="${s.logo}" alt=""></div>`).join("");
@@ -588,6 +602,7 @@
     else if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
     else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
     if (!el._full) el.querySelectorAll(".panel").forEach((p) => p.style.removeProperty("min-height"));
+    fitSponsors(el);
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.round((l.x ?? 960) - w / 2) + "px";
     el.style.top = Math.round((l.y ?? 540) - h / 2) + "px";
