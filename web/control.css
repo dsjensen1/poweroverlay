@@ -230,3 +230,8 @@ textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .look-grid .fs-opt.chk { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .look-grid .fs-opt.chk .hint { font-weight: 400; }
 .ltools.fs-mode > .lt-group:first-child input, .ltools.fs-mode #bCenter, .ltools.fs-mode #bReset, .ltools.fs-mode #bApplyType { opacity: .45; pointer-events: none; }
+
+.cue .acts .tgl { color: #2ee59d; font-size: 13px; }
+.cue .acts .tgl.on { color: #fff; background: #ff3344; border-color: #ff3344; }
+.cue.peek-flow .n { box-shadow: inset 0 -3px 0 var(--accent); }
+.cue .flow-note { color: var(--accent); font-weight: 600; }

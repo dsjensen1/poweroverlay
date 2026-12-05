@@ -131,15 +131,16 @@
       const ok = S.players.length === 0 || !!resolve(it);
       const live = it.id === S.liveCueId;
       return `
-      <li class="cue ${i === S.selected ? "selected" : ""} ${live ? "live" : ""} ${ok ? "" : "invalid"}" data-i="${i}" draggable="true">
+      <li class="cue ${i === S.selected ? "selected" : ""} ${live ? "live" : ""} ${S.liveCueId && S.flowCueId === it.id && !live ? "peek-flow" : ""} ${ok ? "" : "invalid"}" data-i="${i}" draggable="true">
         <div class="grip" title="Træk for at ændre rækkefølge">⋮⋮</div>
         <div class="n">${i + 1}</div>
         <div>
           <div class="t"><span class="chip type">${esc(live ? "LIVE" : d.label)}</span>${esc(d.title)}
             ${it.hotkey ? `<span class="chip hk">${esc(it.hotkey)}</span>` : ""}${it.locked ? `<span class="chip lk">🔒</span>` : ""}</div>
-          <div class="s">${esc(ok ? d.sub : "Ingen data til denne grafik")}</div>
+          <div class="s">${esc(ok ? d.sub : "Ingen data til denne grafik")}${S.liveCueId && S.flowCueId === it.id && !live ? ` <span class="flow-note">· NÆSTE fortsætter herfra</span>` : ""}</div>
         </div>
         <div class="acts">
+          <button data-act="toggle" class="tgl ${live ? "on" : ""}" title="${live ? "Luk grafikken" : "Vis grafikken med det samme – rundown-rækkefølgen og NÆSTE påvirkes ikke"}">${live ? "■" : "▶"}</button>
           <button data-act="up" title="Flyt op">↑</button>
           <button data-act="down" title="Flyt ned">↓</button>
           <button data-act="pic" title="Skift spillerbillede kun i denne grafik">🖼</button>
@@ -190,17 +191,20 @@
     if (g) f.__show(g, item.id); else f.__hide();
   }
 
-  async function take(i = S.selected) {
+  async function take(i = S.selected, peek = false) {
     const item = S.items[i];
     if (!item) return;
     const g = resolve(item);
     if (!g) return toast("Ingen data til denne grafik", true);
     try {
-      const nx = S.items[i + 1];
+      // "næste" følger rundown-flowet – også når en grafik vises udenom (åbn/luk)
+      const flowIdx = peek ? S.items.findIndex((x) => x.id === S.flowCueId) : i;
+      const nx = S.items[flowIdx + 1];
       let nextTitle = "";
       if (nx) { try { nextTitle = nx.title || resolve(nx)?.title || ""; } catch (e) { /* ignore */ } }
       await api("/api/show", { graphic: { ...g, nextTitle }, cueId: item.id });
       S.liveCueId = item.id;
+      if (!peek) { S.flowCueId = item.id; S.peekClosed = false; }
       renderRundown();
       clearTimeout(take._auto);
       if (Number(item.autoOut) > 0) {
@@ -211,7 +215,10 @@
 
   async function step(dir) {
     if (!S.items.length) return;
-    const liveIdx = S.items.findIndex((x) => x.id === S.liveCueId);
+    // NÆSTE/FORRIGE går ud fra det sidste element i flowet – ikke en grafik, der er åbnet udenom
+    // efter en åbn/luk-grafik fortsætter NÆSTE fra flowet
+    const ref = (S.liveCueId || S.peekClosed) ? S.flowCueId : null;
+    const liveIdx = ref ? S.items.findIndex((x) => x.id === ref) : -1;
     let i;
     if (liveIdx === -1) i = dir > 0 ? S.selected : S.selected - 1;
     else i = liveIdx + dir;
@@ -222,15 +229,18 @@
   }
 
   async function out() {
-    try { await api("/api/hide", {}); S.liveCueId = null; renderRundown(); } catch (e) { toast("OUT fejlede: " + e.message, true); }
+    try {
+      const wasPeek = !!S.liveCueId && S.liveCueId !== S.flowCueId;
+      await api("/api/hide", {}); S.liveCueId = null; S.peekClosed = wasPeek && !!S.flowCueId; renderRundown();
+    } catch (e) { toast("OUT fejlede: " + e.message, true); }
   }
 
+  /** Åbn/luk én bestemt grafik uden at flytte rundown-flowet (bruges af ▶/■-knappen og grafikkens hotkey). */
   async function toggleCue(cueId) {
     const i = S.items.findIndex((x) => x.id === cueId);
     if (i < 0) return;
     if (S.liveCueId === cueId) return out();
-    select(i);
-    await take(i);
+    await take(i, true);
   }
 
   // klik / dobbeltklik / knapper i rundown
@@ -239,6 +249,7 @@
     if (!li) return;
     const i = Number(li.dataset.i);
     const act = e.target.closest("button")?.dataset.act;
+    if (act === "toggle") return toggleCue(S.items[i].id);
     if (act === "up") return move(i, i - 1);
     if (act === "down") return move(i, i + 2);
     if (act === "dup") {
