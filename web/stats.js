@@ -484,7 +484,7 @@
         };
       }
       case "sponsors": {
-        const sp = (item.sponsors || []).filter((s) => s && (s.name || s.v)).slice(0, 12);
+        const sp = (item.sponsors || []).filter((s) => s && s.v).slice(0, 12);
         if (!sp.length) return null;
         return {
           layout: "sponsors", tone: "focus", noData: true,

@@ -67,7 +67,7 @@
     return { ...p, logoSrc: PS.logoSrc(p.logo), photo };
   }
 
-  const defaultLayout = (item) => ({ x: 960, y: item && item.type === "lower" ? 930 : item && item.type === "hosts" ? 880 : 540, scale: Number(S.config.defaultScale) || 1 });
+  const defaultLayout = (item) => ({ x: 960, y: item && item.type === "lower" ? 930 : item && item.type === "sponsors" ? 960 : item && item.type === "hosts" ? 880 : 540, scale: Number(S.config.defaultScale) || 1 });
   const isHosts = (it) => it && it.type === "hosts";
   const layoutOf = (item) => ({ ...defaultLayout(item), ...(item.layout || {}) });
 
@@ -829,7 +829,7 @@
     $("#teamLabel").textContent = TEAM_LABEL[t] || "Hold";
     if (t === "hosts" && !S.formHosts.length) S.formHosts = [{}, {}];
     if (t === "hosts") renderHostRows();
-    if (t === "sponsors") { if (!S.formSponsors.length) S.formSponsors = [{ id: uid() }]; renderSponsorRows(); }
+    if (t === "sponsors") renderSponsorRows();
     if (t === "prediction" && !F.predList.value.trim()) F.predList.value = PS.PREDICTION_DEFAULT.join("\n");
     if (t === "prediction" && !F.actualList.value.trim()) F.actualList.value = ACTUAL_DEFAULT.join("\n");
     $("#statHint").textContent = t === "lower" ? "(vælg op til 4)" : "(vælg op til 8)";
@@ -938,38 +938,35 @@
   });
   $("#bAddHost").onclick = () => { if (S.formHosts.length < 4) { S.formHosts.push({}); renderHostRows(); } };
 
-  // ---------- sponsorer i formularen
+  // ---------- sponsorer i formularen (kun billeder)
   function renderSponsorRows() {
+    S.formSponsors = S.formSponsors.filter((s) => s.v);
     $("#sponsorRows").innerHTML = S.formSponsors.map((s, i) => `
-      <div class="host-row sp-row" data-i="${i}">
-        <div class="hr-head"><b>Sponsor ${i + 1}</b><button type="button" class="link" data-del="${i}">Fjern</button></div>
-        <div class="sp-edit">
-          <div class="sp-thumb">${s.v ? `<img src="/sponsorlogo/${s.id}?v=${s.v}" alt="">` : "<span>Intet logo</span>"}</div>
-          <div class="grid2" style="flex:1">
-            <label>Navn<input type="text" data-k="name" value="${esc(s.name || "")}" placeholder="Firmanavn"></label>
-            <label>Linje under (valgfri)<input type="text" data-k="text" value="${esc(s.text || "")}" placeholder="fx Hovedsponsor"></label>
-          </div>
+      <div class="sp-thumb" data-i="${i}">
+        <img src="/sponsorlogo/${s.id}?v=${s.v}" alt="">
+        <div class="sp-acts">
+          <button type="button" data-mv="-1" title="Flyt til venstre" ${i ? "" : "disabled"}>←</button>
+          <button type="button" data-mv="1" title="Flyt til højre" ${i < S.formSponsors.length - 1 ? "" : "disabled"}>→</button>
+          <button type="button" data-del="${i}" title="Fjern">✕</button>
         </div>
-        <button type="button" class="ghost sm" data-logo="${i}">${s.v ? "Skift logo…" : "Upload logo…"}</button>
-        ${s.v ? `<button type="button" class="link" data-logodel="${i}">Fjern logo</button>` : ""}
-      </div>`).join("") || `<p class="hint">Ingen sponsorer endnu.</p>`;
+      </div>`).join("") || `<p class="hint">Ingen logoer endnu.</p>`;
     $("#bAddSponsor").disabled = S.formSponsors.length >= 12;
   }
-  $("#sponsorRows").addEventListener("input", (e) => {
-    const inp = e.target.closest("input[data-k]"); if (!inp) return;
-    S.formSponsors[Number(inp.closest(".sp-row").dataset.i)][inp.dataset.k] = inp.value;
-  });
   $("#sponsorRows").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.del != null) { S.formSponsors.splice(Number(b.dataset.del), 1); return renderSponsorRows(); }
-    const i = Number(b.dataset.logo ?? b.dataset.logodel), s = S.formSponsors[i]; if (!s) return;
-    if (b.dataset.logodel != null) { await api("/api/sponsorlogo", { id: s.id, delete: true }); delete s.v; return renderSponsorRows(); }
-    pickFile(async (dataUrl) => {
-      const r = await api("/api/sponsorlogo", { id: s.id, dataUrl });
-      s.v = r.v; renderSponsorRows(); toast("Logo gemt");
-    });
+    const i = Number(b.closest(".sp-thumb").dataset.i);
+    if (b.dataset.del != null) { const s = S.formSponsors[i]; S.formSponsors.splice(i, 1); renderSponsorRows(); api("/api/sponsorlogo", { id: s.id, delete: true }).catch(() => {}); return; }
+    const j = i + Number(b.dataset.mv); [S.formSponsors[i], S.formSponsors[j]] = [S.formSponsors[j], S.formSponsors[i]]; renderSponsorRows();
   });
-  $("#bAddSponsor").onclick = () => { if (S.formSponsors.length < 12) { S.formSponsors.push({ id: uid() }); renderSponsorRows(); } };
+  $("#bAddSponsor").onclick = () => { $("#sponsorInput").value = ""; $("#sponsorInput").click(); };
+  $("#sponsorInput").addEventListener("change", async (e) => {
+    for (const f of [...e.target.files].slice(0, 12 - S.formSponsors.length)) {
+      const s = { id: uid() };
+      try { const r = await api("/api/sponsorlogo", { id: s.id, dataUrl: await readFile(f) }); s.v = r.v; S.formSponsors.push(s); }
+      catch (err) { toast(f.name + ": " + err.message, true); }
+    }
+    renderSponsorRows();
+  });
 
   function readForm() {
     const old = S.editingId ? S.items.find((x) => x.id === S.editingId) : null;
@@ -1008,9 +1005,8 @@
       if (!F.formNote.checked) it.formNote = false;
     }
     if (t === "sponsors") {
-      const sp = S.formSponsors.map((s) => ({ id: s.id, name: String(s.name || "").trim(), text: String(s.text || "").trim(), v: s.v }))
-        .filter((s) => s.name || s.v).map((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v)));
-      if (!sp.length) return { error: "Tilføj mindst én sponsor (navn eller logo)" };
+      const sp = S.formSponsors.filter((s) => s.v).map((s) => ({ id: s.id, v: s.v }));
+      if (!sp.length) return { error: "Upload mindst ét sponsorlogo" };
       it.sponsors = sp;
       if (!F.whiteTiles.checked) it.whiteTiles = false;
     }

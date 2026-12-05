@@ -19,7 +19,7 @@ Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3
 
 ## Sponsorer
 
-Grafiktypen **Sponsorer** viser jeres sponsorer med logo, navn og en valgfri linje, fx "Hovedsponsor", under en overskrift som "Tak til vores sponsorer". Der kan være op til 12, og de stilles automatisk op i et pænt gitter. Logoerne uploades direkte i formularen og står som standard på hvide felter, så de fleste logoer ser rigtige ud. Feltet kan slås fra, hvis logoerne er lavet til mørk baggrund.
+Grafiktypen **Sponsorer** er en vandret bar nederst på skærmen med "Tak til vores sponsorer" og jeres logoer på række. I formularen uploader du bare logoerne, gerne flere på én gang, og kan flytte dem med ← →. Teksten kan ændres i felterne til titel og lille tekst. Logoerne står som standard på hvide felter, men det kan slås fra.
 
 ## Værtsskærm
 

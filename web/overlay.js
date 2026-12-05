@@ -398,16 +398,11 @@
 
   /** Værter: én boks pr. vært – samme størrelse, samme vandrette linje, hver kan flyttes sideværts. */
   function renderSponsors(g) {
-    const n = g.sponsors.length, cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
-    const tiles = g.sponsors.map((s) => `
-      <div class="sp-tile a-row ${g.whiteTiles ? "white" : ""}">
-        <div class="sp-logo">${s.logo ? `<img src="${s.logo}" alt="${esc(s.name)}">` : `<span class="sp-noname">${esc(s.name)}</span>`}</div>
-        ${s.logo && s.name ? `<div class="sp-name">${esc(s.name)}</div>` : ""}
-        ${s.text ? `<div class="sp-text">${esc(s.text)}</div>` : ""}
-      </div>`).join("");
-    return `<div class="panel layout-sponsors"><div class="accent-bar"></div>${header(g)}
-      <div class="sp-grid" style="grid-template-columns:repeat(${cols},1fr)">${tiles}</div>
-      <div class="sp-thanks a-row">Tak for støtten ❤</div></div>`;
+    const logos = g.sponsors.filter((s) => s.logo).map((s) => `
+      <div class="sp-item a-row ${g.whiteTiles ? "white" : ""}"><img src="${s.logo}" alt=""></div>`).join("");
+    return `<div class="panel sp-bar"><div class="accent-bar"></div>
+      <div class="sp-label a-head"><span class="sp-k">${esc(g.kicker)}</span><span class="sp-t">${esc(g.title)}</span></div>
+      <div class="sp-logos">${logos}</div></div>`;
   }
 
   function renderHosts(g) {

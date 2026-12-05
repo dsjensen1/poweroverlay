@@ -250,7 +250,9 @@ textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .segbar.warn .sg-prog i { background: #ffb020; } .segbar.warn .sg-time { color: #ffb020; }
 .segbar.over { background: #3a0d12; } .segbar.over .sg-prog i { background: #ff3344; } .segbar.over .sg-time { color: #ff5c6c; }
 
-.sp-edit { display: flex; gap: 12px; align-items: center; }
-.sp-thumb { width: 96px; height: 64px; flex: none; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; color: #667; }
-.sp-thumb img { max-width: 90%; max-height: 90%; object-fit: contain; }
-.sp-row .ghost.sm { margin-top: 8px; }
+.sp-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.sp-thumb { width: 110px; border-radius: 8px; background: #fff; overflow: hidden; }
+.sp-thumb img { display: block; width: 100%; height: 64px; object-fit: contain; padding: 6px; }
+.sp-acts { display: flex; background: var(--bg); }
+.sp-acts button { flex: 1; border: 0; background: transparent; color: inherit; padding: 3px 0; cursor: pointer; }
+.sp-acts button:disabled { opacity: .3; cursor: default; }

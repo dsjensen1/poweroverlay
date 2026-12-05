@@ -231,9 +231,10 @@
           </div>
 
           <div data-for="sponsors" class="picker">
-            <label>Sponsorer <span class="hint">(op til 12 · upload logo, gerne PNG med gennemsigtig baggrund)</span></label>
-            <div id="sponsorRows" class="host-rows"></div>
-            <button type="button" class="ghost" id="bAddSponsor">+ Tilføj sponsor</button>
+            <label>Sponsorlogoer <span class="hint">(op til 12 · vælg gerne flere filer på én gang · PNG med gennemsigtig baggrund er bedst)</span></label>
+            <div id="sponsorRows" class="sp-thumbs"></div>
+            <button type="button" class="ghost" id="bAddSponsor">+ Upload logoer…</button>
+            <input type="file" id="sponsorInput" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
             <label class="chk"><input type="checkbox" name="whiteTiles" checked> Hvid baggrund bag logoerne (passer til de fleste logoer)</label>
           </div>
           <div data-for="hosts" class="picker">
