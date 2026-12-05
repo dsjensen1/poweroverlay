@@ -21,6 +21,9 @@
     warnEl.id = "monWarn"; document.body.appendChild(warnEl);
     document.body.appendChild(bar);
     const idle = document.createElement("div");
+    const outTag = document.createElement("div");
+    outTag.id = "monOut"; outTag.textContent = "OUT – ikke på stream";
+    document.body.appendChild(outTag);
     idle.id = "monIdle"; idle.innerHTML = "Ingen grafik på skærmen<small>Dobbeltklik for fuld skærm · træk vinduet over på værternes skærm</small>";
     document.addEventListener("dblclick", () => {
       if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -45,18 +48,28 @@
     else w.className = "";
     document.body.classList.toggle("time-over", !!over);
   }
+  let parked = null, lastTitle = "", lastNext = "";
+  function setParked(on) {
+    if (!MONITOR) return;
+    document.body.classList.toggle("parked", on);
+    const bar = document.getElementById("monBar");
+    if (on) { bar.querySelector(".mb-state b").textContent = "OUT · KUN HER"; bar.querySelector(".mb-title").textContent = parked?._title || ""; }
+    document.getElementById("monIdle").style.display = on || current ? "none" : "";
+  }
   function monitorStatus(state) {
     if (!MONITOR) return;
     if (state.now) clockOff = state.now * 1000 - Date.now();
     seg = state.segment || null; renderSeg();
+    if (state.action === "show" && state.graphic) lastTitle = state.graphic.title || "";
     const on = state.action === "show" && state.graphic;
     const bar = document.getElementById("monBar");
     bar.classList.toggle("on", !!on);
-    bar.querySelector(".mb-state b").textContent = on ? "ON AIR" : "KLAR";
     bar.querySelector(".mb-title").textContent = on ? (state.graphic.title || "") : "";
-    const nx = state.next || (state.graphic && state.graphic.nextTitle);
+    if (state.action === "show" && state.graphic) lastNext = state.graphic.nextTitle || "";
+    const nx = state.next || (state.graphic ? state.graphic.nextTitle : lastNext);
     bar.querySelector(".mb-next").innerHTML = nx ? `NÆSTE <b>${esc(nx)}</b>` : "";
-    document.getElementById("monIdle").style.display = on ? "none" : "";
+    document.getElementById("monIdle").style.display = on || parked ? "none" : "";
+    bar.querySelector(".mb-state b").textContent = on ? "ON AIR" : parked ? "OUT · KUN HER" : "KLAR";
   }
 
   // Supersampling: sæt Browser Source til fx 3840x2160 – så tegnes alt i dobbelt opløsning.
@@ -733,7 +746,13 @@
     if (state.seq === lastSeq) return;
     lastSeq = state.seq;
     chain = chain.then(async () => {
-      if (current) { const old = current; current = null; currentCue = null; await animateOut(old); }
+      if (current) {
+        const old = current; current = null; currentCue = null;
+        // Værtsskærmen: ved OUT bliver grafikken stående (tydeligt markeret), så værterne kan blive ved med at tale om den
+        if (MONITOR && state.action !== "show") { old.classList.add("is-out"); parked = old; parked._title = lastTitle; setParked(true); }
+        else await animateOut(old);
+      }
+      if (parked && state.action === "show") { parked.remove(); parked = null; setParked(false); }
       if (state.action === "show" && state.graphic) {
         const el = build(state.graphic);
         currentCue = state.cueId || null;
