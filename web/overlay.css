@@ -546,3 +546,8 @@ html.monitor body.time-over { box-shadow: inset 0 0 0 10px #ff3344; }
 @keyframes warnPulse { 50% { background: #8a0b1a; } }
 #monWarn { top: auto; bottom: 84px; left: auto; right: 28px; transform: none; font-size: 40px; padding: 12px 32px; }
 #monWarn small { font-size: 20px; }
+
+/* fuld skærm uden kanter: ingen skygge/afrunding, footer i bunden når panelet strækkes */
+.gfx.fullscreen .panel { box-shadow: none !important; }
+.gfx.fullscreen:not(.layout-card) .panel { display: flex; flex-direction: column; }
+.gfx.fullscreen:not(.layout-card) .panel > .foot { margin-top: auto; }

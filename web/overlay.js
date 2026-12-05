@@ -516,18 +516,28 @@
       // og skalér den så den fylder hele 1920×1080 og står centreret.
       el.style.transform = ""; l.x = 960; l.y = 540; rot = 0;
       const hosts = !!el.querySelector(".hosts-row");
+      const R = 1920 / FULL_H; // skærmens format
+      const panels = [...el.querySelectorAll(".panel")];
+      panels.forEach((p) => p.style.removeProperty("min-height"));
       if (!hosts) {
         el.classList.add("custom-w");
         let pw = el.offsetWidth;
-        for (let i = 0; i < 4; i++) {
-          const want = Math.round(el.offsetHeight * 16 / 9);
+        for (let i = 0; i < 5; i++) {
+          const want = Math.round(el.offsetHeight * R);
           if (Math.abs(want - pw) < 2) break;
           pw = Math.max(600, want);
           el.style.setProperty("--pw", pw + "px");
         }
+        // kan grafikken ikke blive smal nok, gøres panelet højere, så formatet passer præcist
+        const missing = Math.round(el.offsetWidth / R) - el.offsetHeight;
+        if (missing > 0 && panels.length) {
+          const big = panels.reduce((a, b) => (b.offsetHeight > a.offsetHeight ? b : a));
+          big.style.minHeight = big.offsetHeight + missing + "px";
+        }
       }
       l.y = FULL_H / 2;
-      sc = Math.min(1920 / el.offsetWidth, FULL_H / el.offsetHeight);
+      // "cover": fyld hele billedet uden kanter (højst få pixels beskæres)
+      sc = Math.max(1920 / el.offsetWidth, FULL_H / el.offsetHeight) * 1.004; // lille overlap mod afrundings-kanter
       if (hosts) {
         const bx = [...el.querySelectorAll(".hbox")];
         const L = Math.min(...bx.map((b) => b.offsetLeft)), R = Math.max(...bx.map((b) => b.offsetLeft + b.offsetWidth));
@@ -538,6 +548,7 @@
     if (el._full) { /* bredden er sat af fuld skærm */ }
     else if (l.w && !el.querySelector(".hosts-row")) { el.style.setProperty("--pw", l.w + "px"); el.classList.add("custom-w"); }
     else { el.style.removeProperty("--pw"); el.classList.remove("custom-w"); }
+    if (!el._full) el.querySelectorAll(".panel").forEach((p) => p.style.removeProperty("min-height"));
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.round((l.x ?? 960) - w / 2) + "px";
     el.style.top = Math.round((l.y ?? 540) - h / 2) + "px";
