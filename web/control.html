@@ -145,6 +145,7 @@
               <optgroup label="Show">
                 <option value="topic">Emne-kort (segment-titel)</option>
                 <option value="hosts">Værter (navn, nickname og sociale medier)</option>
+                <option value="sponsors">Sponsorer – tak til vores sponsorer</option>
               </optgroup>
             </select>
           </label>
@@ -229,13 +230,19 @@
             <label>Antal spillere <input name="count" type="number" min="1" max="10" value="5"></label>
           </div>
 
+          <div data-for="sponsors" class="picker">
+            <label>Sponsorer <span class="hint">(op til 12 · upload logo, gerne PNG med gennemsigtig baggrund)</span></label>
+            <div id="sponsorRows" class="host-rows"></div>
+            <button type="button" class="ghost" id="bAddSponsor">+ Tilføj sponsor</button>
+            <label class="chk"><input type="checkbox" name="whiteTiles" checked> Hvid baggrund bag logoerne (passer til de fleste logoer)</label>
+          </div>
           <div data-for="hosts" class="picker">
             <label>Værter <span class="hint">(op til 4 · hver vært får sin egen boks)</span></label>
             <div id="hostRows" class="host-rows"></div>
             <button type="button" class="ghost" id="bAddHost">+ Tilføj vært</button>
           </div>
 
-          <label data-for="topic">Lille tekst over titlen <input name="kicker" type="text" placeholder="Næste emne"></label>
+          <label data-for="topic sponsors">Lille tekst over titlen <input name="kicker" type="text" placeholder="Næste emne"></label>
           <div class="grid2">
             <label>Overskrift <input name="title" type="text" placeholder="Standard-overskrift"></label>
             <label>Undertekst <input name="subtitle" type="text" placeholder="Standard"></label>

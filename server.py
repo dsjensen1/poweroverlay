@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.20.0"
+VERSION = "3.21.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -99,6 +99,7 @@ IMG_DIR = os.path.join(WEB_DIR, "img")
 DATA_DIR = os.path.join(app_dir(), "data")
 PHOTO_DIR = os.path.join(DATA_DIR, "photos")
 ITEM_PHOTO_DIR = os.path.join(DATA_DIR, "item_photos")   # billeder der kun gælder én grafik
+SPONSOR_DIR = os.path.join(DATA_DIR, "sponsors")          # sponsorlogoer
 LOGO_DIR = os.path.join(DATA_DIR, "logos")
 BRAND_DIR = os.path.join(DATA_DIR, "brand")
 CACHE_DIR = os.path.join(DATA_DIR, "cache")
@@ -113,7 +114,7 @@ try:
 except Exception as _e:  # noqa: BLE001
     MIGRATED_FROM = f"fejl: {_e}"
 
-for d in (DATA_DIR, PHOTO_DIR, ITEM_PHOTO_DIR, LOGO_DIR, BRAND_DIR, CACHE_DIR, PSPHOTO_DIR):
+for d in (DATA_DIR, PHOTO_DIR, ITEM_PHOTO_DIR, SPONSOR_DIR, LOGO_DIR, BRAND_DIR, CACHE_DIR, PSPHOTO_DIR):
     os.makedirs(d, exist_ok=True)
 
 # Uden konsol (exe bygget med --windowed) findes stdout ikke – log til fil i stedet.
@@ -754,6 +755,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(read_rundown())
             if path == "/api/photos":
                 return self.send_json(list_photos())
+            if path.startswith("/sponsorlogo/"):
+                sid = path[len("/sponsorlogo/"):]
+                return self.send_file(find_file(SPONSOR_DIR, sid) if SAFE_ID.match(sid) else None)
             if path.startswith("/itemphoto/"):
                 parts = path[len("/itemphoto/"):].split("/")
                 if len(parts) == 2 and all(SAFE_ID.match(x) for x in parts):
@@ -825,6 +829,19 @@ class Handler(BaseHTTPRequestHandler):
                 refresh_hotkeys()
                 BUS.broadcast("rundown", {"by": client}, except_id=client)
                 return self.send_json({"ok": True, "hotkeyStatus": HOTKEYS.status})
+            if path == "/api/sponsorlogo":
+                sid = str(body.get("id", ""))
+                if not SAFE_ID.match(sid):
+                    return self.send_json({"error": "Ugyldigt id"}, 400)
+                old = find_file(SPONSOR_DIR, sid)
+                if old:
+                    os.remove(old)
+                if body.get("delete"):
+                    return self.send_json({"ok": True})
+                ext, raw = decode_image(body.get("dataUrl"))
+                with open(os.path.join(SPONSOR_DIR, f"{sid}.{ext}"), "wb") as f:
+                    f.write(raw)
+                return self.send_json({"ok": True, "v": int(time.time())})
             if path == "/api/itemphoto":
                 item_id, sid = str(body.get("itemId", "")), str(body.get("steamId", ""))
                 if not (SAFE_ID.match(item_id) and SAFE_ID.match(sid)):

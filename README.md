@@ -17,6 +17,10 @@ Hver grafik i rundown har en **▶**-knap. Den viser grafikken med det samme ude
 
 Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3` for 3 minutter. Nederst i programmet står scenens timer, en fremdriftslinje og den samlede showtid i forhold til den planlagte. Timeren starter, når flowet går videre til en ny scene med TAKE eller NÆSTE. Den fortsætter efter OUT, så I kan blive ved med at snakke om emnet, og åbn/luk-knappen nulstiller den ikke. Med 30 sekunder tilbage bliver den orange, og når tiden er overskredet, blinker en rød advarsel på **Værtsskærmen** med, hvor meget I er over. **⟲** starter timeren forfra, og **■** stopper den.
 
+## Sponsorer
+
+Grafiktypen **Sponsorer** viser jeres sponsorer med logo, navn og en valgfri linje, fx "Hovedsponsor", under en overskrift som "Tak til vores sponsorer". Der kan være op til 12, og de stilles automatisk op i et pænt gitter. Logoerne uploades direkte i formularen og står som standard på hvide felter, så de fleste logoer ser rigtige ud. Feltet kan slås fra, hvis logoerne er lavet til mørk baggrund.
+
 ## Værtsskærm
 
 Når programmet starter, åbner det et ekstra vindue, **Værtsskærmen**. Det viser den grafik, der er på, i fuld skærm, så værterne kan læse den uden at knibe øjnene sammen. Nederst står ON AIR/KLAR, titlen på grafikken, hvad der kommer **næste gang** og klokken. Træk vinduet over på værternes skærm, og dobbeltklik for fuld skærm. Knappen **🖥 Værtsskærm** øverst åbner det igen, og under Indstillinger kan du slå den automatiske åbning fra. Adressen er `http://localhost:8787/monitor`. OBS-overlayet påvirkes ikke.

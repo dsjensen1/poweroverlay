@@ -397,6 +397,19 @@
   }
 
   /** Værter: én boks pr. vært – samme størrelse, samme vandrette linje, hver kan flyttes sideværts. */
+  function renderSponsors(g) {
+    const n = g.sponsors.length, cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
+    const tiles = g.sponsors.map((s) => `
+      <div class="sp-tile a-row ${g.whiteTiles ? "white" : ""}">
+        <div class="sp-logo">${s.logo ? `<img src="${s.logo}" alt="${esc(s.name)}">` : `<span class="sp-noname">${esc(s.name)}</span>`}</div>
+        ${s.logo && s.name ? `<div class="sp-name">${esc(s.name)}</div>` : ""}
+        ${s.text ? `<div class="sp-text">${esc(s.text)}</div>` : ""}
+      </div>`).join("");
+    return `<div class="panel layout-sponsors"><div class="accent-bar"></div>${header(g)}
+      <div class="sp-grid" style="grid-template-columns:repeat(${cols},1fr)">${tiles}</div>
+      <div class="sp-thanks a-row">Tak for støtten ❤</div></div>`;
+  }
+
   function renderHosts(g) {
     const icon = (s) => (config.assets || {})["icon-" + s.key]
       ? `<img class="si-img" src="${asset("icon-" + s.key)}" alt="${esc(s.label)}">`
@@ -607,7 +620,7 @@
   }
   window.__heroPos = heroPos;
 
-  const RENDER = { hosts: renderHosts, form: renderForm, bracket: renderBracket, podium: renderPodium, prediction: renderPrediction, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
+  const RENDER = { sponsors: renderSponsors, hosts: renderHosts, form: renderForm, bracket: renderBracket, podium: renderPodium, prediction: renderPrediction, list: renderList, delta: renderDelta, card: renderCard, compare: renderCompare, teams: renderTeams, table: renderTable, lower: renderLower, topic: renderTopic };
 
   function build(g) {
     const el = document.createElement("div");

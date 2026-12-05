@@ -483,6 +483,16 @@
           maps: !item.formBars ? [] : last.map((m) => ({ r: m.r, w: m.w, map: (m.map || "").replace(/^de_/, "").slice(0, 3), opp: m.opp })),
         };
       }
+      case "sponsors": {
+        const sp = (item.sponsors || []).filter((s) => s && (s.name || s.v)).slice(0, 12);
+        if (!sp.length) return null;
+        return {
+          layout: "sponsors", tone: "focus", noData: true,
+          kicker: item.kicker || "Munk & Dani", title: item.title || "Tak til vores sponsorer",
+          subtitle: item.subtitle || "", whiteTiles: item.whiteTiles !== false,
+          sponsors: sp.map((s) => ({ name: s.name || "", text: s.text || "", logo: s.v ? `/sponsorlogo/${s.id}?v=${s.v}` : "" })),
+        };
+      }
       case "hosts": {
         const hosts = (item.hosts || []).filter((h) => h && (h.first || h.nick || h.last)).slice(0, 4);
         if (!hosts.length) return null;
@@ -596,6 +606,7 @@
     bracket: "Bracket",
     form: "Form og stabilitet",
     hosts: "Værter",
+    sponsors: "Sponsorer",
     podium: "Podie",
     prediction: "Power Rankings",
   };

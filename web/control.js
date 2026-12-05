@@ -11,7 +11,7 @@
 
   const S = {
     config: {}, players: [], league: [], seasonPlayers: [], standings: [], overview: null, photos: {}, psPhotos: {}, items: [],
-    formPlayers: [], formStats: [], formTeams: [], formHosts: [],
+    formPlayers: [], formStats: [], formTeams: [], formHosts: [], formSponsors: [],
     selected: 0, liveCueId: null, editingId: null,
   };
 
@@ -829,6 +829,7 @@
     $("#teamLabel").textContent = TEAM_LABEL[t] || "Hold";
     if (t === "hosts" && !S.formHosts.length) S.formHosts = [{}, {}];
     if (t === "hosts") renderHostRows();
+    if (t === "sponsors") { if (!S.formSponsors.length) S.formSponsors = [{ id: uid() }]; renderSponsorRows(); }
     if (t === "prediction" && !F.predList.value.trim()) F.predList.value = PS.PREDICTION_DEFAULT.join("\n");
     if (t === "prediction" && !F.actualList.value.trim()) F.actualList.value = ACTUAL_DEFAULT.join("\n");
     $("#statHint").textContent = t === "lower" ? "(vælg op til 4)" : "(vælg op til 8)";
@@ -937,6 +938,39 @@
   });
   $("#bAddHost").onclick = () => { if (S.formHosts.length < 4) { S.formHosts.push({}); renderHostRows(); } };
 
+  // ---------- sponsorer i formularen
+  function renderSponsorRows() {
+    $("#sponsorRows").innerHTML = S.formSponsors.map((s, i) => `
+      <div class="host-row sp-row" data-i="${i}">
+        <div class="hr-head"><b>Sponsor ${i + 1}</b><button type="button" class="link" data-del="${i}">Fjern</button></div>
+        <div class="sp-edit">
+          <div class="sp-thumb">${s.v ? `<img src="/sponsorlogo/${s.id}?v=${s.v}" alt="">` : "<span>Intet logo</span>"}</div>
+          <div class="grid2" style="flex:1">
+            <label>Navn<input type="text" data-k="name" value="${esc(s.name || "")}" placeholder="Firmanavn"></label>
+            <label>Linje under (valgfri)<input type="text" data-k="text" value="${esc(s.text || "")}" placeholder="fx Hovedsponsor"></label>
+          </div>
+        </div>
+        <button type="button" class="ghost sm" data-logo="${i}">${s.v ? "Skift logo…" : "Upload logo…"}</button>
+        ${s.v ? `<button type="button" class="link" data-logodel="${i}">Fjern logo</button>` : ""}
+      </div>`).join("") || `<p class="hint">Ingen sponsorer endnu.</p>`;
+    $("#bAddSponsor").disabled = S.formSponsors.length >= 12;
+  }
+  $("#sponsorRows").addEventListener("input", (e) => {
+    const inp = e.target.closest("input[data-k]"); if (!inp) return;
+    S.formSponsors[Number(inp.closest(".sp-row").dataset.i)][inp.dataset.k] = inp.value;
+  });
+  $("#sponsorRows").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.del != null) { S.formSponsors.splice(Number(b.dataset.del), 1); return renderSponsorRows(); }
+    const i = Number(b.dataset.logo ?? b.dataset.logodel), s = S.formSponsors[i]; if (!s) return;
+    if (b.dataset.logodel != null) { await api("/api/sponsorlogo", { id: s.id, delete: true }); delete s.v; return renderSponsorRows(); }
+    pickFile(async (dataUrl) => {
+      const r = await api("/api/sponsorlogo", { id: s.id, dataUrl });
+      s.v = r.v; renderSponsorRows(); toast("Logo gemt");
+    });
+  });
+  $("#bAddSponsor").onclick = () => { if (S.formSponsors.length < 12) { S.formSponsors.push({ id: uid() }); renderSponsorRows(); } };
+
   function readForm() {
     const old = S.editingId ? S.items.find((x) => x.id === S.editingId) : null;
     const t = F.type.value;
@@ -972,6 +1006,13 @@
     if (["mvp", "player", "form"].includes(t)) {
       if (F.formBars.checked) it.formBars = true;
       if (!F.formNote.checked) it.formNote = false;
+    }
+    if (t === "sponsors") {
+      const sp = S.formSponsors.map((s) => ({ id: s.id, name: String(s.name || "").trim(), text: String(s.text || "").trim(), v: s.v }))
+        .filter((s) => s.name || s.v).map((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v)));
+      if (!sp.length) return { error: "Tilføj mindst én sponsor (navn eller logo)" };
+      it.sponsors = sp;
+      if (!F.whiteTiles.checked) it.whiteTiles = false;
     }
     if (t === "hosts") {
       const clean = S.formHosts.map((h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v)))
@@ -1009,7 +1050,7 @@
       it.count = clamp(Number(F.count.value) || 5, 1, 10);
     }
     if (t === "custom") it.dir = F.dir.value;
-    if (t === "topic" && F.kicker.value.trim()) it.kicker = F.kicker.value.trim();
+    if ((t === "topic" || t === "sponsors") && F.kicker.value.trim()) it.kicker = F.kicker.value.trim();
     return it;
   }
 
@@ -1018,6 +1059,7 @@
     form.reset();
     S.formPlayers = []; S.formStats = []; S.formTeams = [];
     S.formHosts = [{}, {}]; renderHostRows();
+    S.formSponsors = []; renderSponsorRows();
     renderChips(); syncFormType();
     $("#btnSaveItem").textContent = "Tilføj til rundown";
     $("#addSummary").textContent = "+ Tilføj grafik";
@@ -1059,6 +1101,8 @@
     S.formStats = (it.stats || []).slice();
     S.formTeams = (it.teams || (it.team ? [it.team] : [])).slice();
     S.formHosts = (it.hosts || []).map((h) => ({ ...h })); renderHostRows();
+    S.formSponsors = (it.sponsors || []).map((s) => ({ ...s })); renderSponsorRows();
+    F.whiteTiles.checked = it.whiteTiles !== false;
     renderChips(); syncFormType();
     $("#btnSaveItem").textContent = "Gem ændringer";
     $("#addSummary").textContent = `✎ Redigér element ${i + 1}`;
