@@ -16,6 +16,7 @@
       <button id="btnUpdate" class="primary sm">Opdatér nu</button>
       <button id="btnUpdateManual" class="ghost sm" hidden title="Åbn release-siden og hent installationsprogrammet selv">Hent manuelt</button>
     </div>
+    <button id="btnMonitor" class="ghost sm" title="Åbn et vindue til værterne, der viser grafikkerne i fuld skærm">🖥 Værtsskærm</button>
     <div id="onair" class="onair off"><i></i><span>KLAR</span></div>
   </div>
 </header>
@@ -315,6 +316,9 @@
           <span class="hint" id="updStatus" style="align-self:center;margin:0"></span>
         </div>
 
+        <h3>Værtsskærm</h3>
+        <p class="hint">Et ekstra vindue, der viser den grafik, der er på, i fuld skærm, plus hvad der kommer næste gang. Træk vinduet over på en skærm foran værterne, og dobbeltklik for fuld skærm. Adressen er <code id="urlMonitor"></code>.</p>
+        <label class="chk"><input type="checkbox" name="monitorAutoOpen"> Åbn værtsskærmen automatisk, når programmet starter</label>
         <h3>Ikoner til sociale medier</h3>
         <p class="hint">Logoerne til X, Instagram, Twitch, Facebook og TikTok følger med programmet. Vil du bruge andre, kan du uploade dem her. Med <b>Upload flere</b> kan du vælge alle filerne på én gang, og platformen genkendes på filnavnet, f.eks. <code>instagram.png</code>. <b>Nulstil</b> går tilbage til det medfølgende logo.</p>
         <div class="row-btns" style="justify-content:flex-start;margin-bottom:8px">

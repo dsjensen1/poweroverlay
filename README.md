@@ -5,6 +5,10 @@ Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
 - **Kontrolpanelet** åbner i sit eget programvindue. Her ligger rundown/queue, preview og layout-editor.
 - **Overlayet** er en OBS Browser Source med animerede grafikker.
 
+## Værtsskærm
+
+Når programmet starter, åbner det et ekstra vindue, **Værtsskærmen**. Det viser den grafik, der er på, i fuld skærm, så værterne kan læse den uden at knibe øjnene sammen. Nederst står ON AIR/KLAR, titlen på grafikken, hvad der kommer **næste gang** og klokken. Træk vinduet over på værternes skærm, og dobbeltklik for fuld skærm. Knappen **🖥 Værtsskærm** øverst åbner det igen, og under Indstillinger kan du slå den automatiske åbning fra. Adressen er `http://localhost:8787/monitor`. OBS-overlayet påvirkes ikke.
+
 ## Installation
 
 1. Hent **PowerOverlay-Setup.exe** fra *Releases* i GitHub-repo'et.

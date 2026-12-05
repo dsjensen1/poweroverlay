@@ -8,12 +8,45 @@
 
   const PREVIEW = params.get("preview") === "1";
   if (PREVIEW) document.body.classList.add("preview");
+  // Værtsskærm (/monitor): alle grafikker vises i fuld skærm på mørk baggrund + statuslinje med "næste"
+  const MONITOR = location.pathname === "/monitor";
+  const FULL_H = MONITOR ? 1016 : 1080; // plads til statuslinjen nederst på værtsskærmen
+  if (MONITOR) {
+    document.documentElement.classList.add("monitor");
+    document.title = "PowerOverlay – Værtsskærm";
+    const bar = document.createElement("div");
+    bar.id = "monBar";
+    bar.innerHTML = `<span class="mb-state"><i></i><b>KLAR</b></span><span class="mb-title"></span><span class="mb-next"></span><span class="mb-clock"></span>`;
+    document.body.appendChild(bar);
+    const idle = document.createElement("div");
+    idle.id = "monIdle"; idle.innerHTML = "Ingen grafik på skærmen<small>Dobbeltklik for fuld skærm · træk vinduet over på værternes skærm</small>";
+    document.addEventListener("dblclick", () => {
+      if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {});
+    });
+    document.body.appendChild(idle);
+    setInterval(() => { bar.querySelector(".mb-clock").textContent = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }); }, 1000);
+  }
+  function monitorStatus(state) {
+    if (!MONITOR) return;
+    const on = state.action === "show" && state.graphic;
+    const bar = document.getElementById("monBar");
+    bar.classList.toggle("on", !!on);
+    bar.querySelector(".mb-state b").textContent = on ? "ON AIR" : "KLAR";
+    bar.querySelector(".mb-title").textContent = on ? (state.graphic.title || "") : "";
+    const nx = state.next || (state.graphic && state.graphic.nextTitle);
+    bar.querySelector(".mb-next").innerHTML = nx ? `NÆSTE <b>${esc(nx)}</b>` : "";
+    document.getElementById("monIdle").style.display = on ? "none" : "";
+  }
 
   // Supersampling: sæt Browser Source til fx 3840x2160 – så tegnes alt i dobbelt opløsning.
   function fitZoom() {
     if (PREVIEW) return;
-    const z = Math.max(0.25, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
+    const z = Math.max(0.1, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
     document.documentElement.style.zoom = z;
+    if (MONITOR) { // centrér 16:9-billedet i vinduet
+      document.body.style.marginLeft = Math.max(0, (window.innerWidth / z - 1920) / 2) + "px";
+      document.body.style.marginTop = Math.max(0, (window.innerHeight / z - 1080) / 2) + "px";
+    }
   }
   fitZoom();
   window.addEventListener("resize", fitZoom);
@@ -409,7 +442,7 @@
 
   /** Udseende pr. grafik (fra layout-editoren). */
   function applyStyle(el, st) {
-    const s = st || {};
+    const s = MONITOR ? { ...(st || {}), fullscreen: true, fullBg: "dark" } : (st || {});
     const set = (k, v) => (v === undefined || v === null || v === "" ? el.style.removeProperty(k) : el.style.setProperty(k, v));
     set("--panel-a", s.opacity != null ? String(s.opacity / 100) : null);
     set("--ts", s.textScale ? String(s.textScale / 100) : null);
@@ -472,12 +505,13 @@
           el.style.setProperty("--pw", pw + "px");
         }
       }
-      sc = Math.min(1920 / el.offsetWidth, 1080 / el.offsetHeight);
+      l.y = FULL_H / 2;
+      sc = Math.min(1920 / el.offsetWidth, FULL_H / el.offsetHeight);
       if (hosts) {
         const bx = [...el.querySelectorAll(".hbox")];
         const L = Math.min(...bx.map((b) => b.offsetLeft)), R = Math.max(...bx.map((b) => b.offsetLeft + b.offsetWidth));
         const Hh = Math.max(...bx.map((b) => b.offsetHeight));
-        sc = Math.min(1800 / (R - L), 900 / Hh);
+        sc = Math.min(1800 / (R - L), (FULL_H - 180) / Hh);
       }
     }
     if (el._full) { /* bredden er sat af fuld skærm */ }
@@ -609,6 +643,7 @@
   }
 
   function handle(state) {
+    monitorStatus(state);
     if (state.seq === lastSeq) return;
     lastSeq = state.seq;
     chain = chain.then(async () => {
@@ -641,7 +676,7 @@
     await loadConfig();
     if (params.get("preview") === "1") return; // kontrolpanelets preview styres direkte
     const connect = () => {
-      const es = new EventSource("/events?role=overlay");
+      const es = new EventSource("/events?role=" + (MONITOR ? "monitor" : "overlay"));
       es.addEventListener("state", (ev) => handle(JSON.parse(ev.data)));
       es.addEventListener("config", () => loadConfig());
       es.addEventListener("refresh", (ev) => {

@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.16.1"
+VERSION = "3.17.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -130,6 +130,7 @@ DEFAULT_CONFIG = {
     "leagueMinMaps": 3,
     "defaultSource": "playoff",
     "socialIconsWhite": False,
+    "monitorAutoOpen": True,
     "updateRepo": "",
     "updateToken": "",
     "cacheSeconds": 60,
@@ -672,7 +673,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path in ("/", "/control"):
                 return self.send_file(os.path.join(WEB_DIR, "control.html"))
-            if path == "/overlay":
+            if path in ("/overlay", "/monitor"):
                 return self.send_file(os.path.join(WEB_DIR, "overlay.html"))
             if path.startswith("/static/"):
                 rel = os.path.normpath(path[len("/static/"):]).lstrip("\\/")
@@ -778,6 +779,8 @@ class Handler(BaseHTTPRequestHandler):
         client = self.headers.get("X-Client")
         try:
             body = self.read_json()
+            if path == "/api/monitor/open":
+                return self.send_json({"ok": True, "how": open_monitor()})
             if path == "/api/show":
                 return self.send_json(BUS.publish("show", body.get("graphic"), body.get("cueId")))
             if path == "/api/update/install":
@@ -855,7 +858,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "assets": asset_versions()})
             if path == "/api/config":
                 for k in ("minMaps", "leagueMinMaps", "defaultSource", "accentColor", "mvpColor", "eventTitle", "season", "cacheSeconds",
-                          "showLogo", "defaultScale", "socialIconsWhite"):
+                          "showLogo", "defaultScale", "socialIconsWhite", "monitorAutoOpen"):
                     if k in body:
                         CONFIG[k] = body[k]
                 if isinstance(body.get("hotkeys"), dict):
@@ -952,6 +955,32 @@ class Server(ThreadingHTTPServer):
 
 UPDATE_STATE = {"running": False, "done": 0, "total": 0, "error": None, "phase": ""}
 EDGE_PROC = {"p": None}
+WINDOWS = {"webview": False, "base": "", "monitor_opened": 0.0}
+
+
+def open_monitor():
+    """Åbner værtsskærmen (alle grafikker i fuld skærm) i et nyt vindue."""
+    if any(c.role == "monitor" for c in list(BUS.clients)):
+        return "already"
+    if time.time() - WINDOWS["monitor_opened"] < 6:  # vinduet er ved at starte
+        return "already"
+    WINDOWS["monitor_opened"] = time.time()
+    url = (WINDOWS["base"] or f"http://localhost:{CONFIG['port']}") + "/monitor"
+    if WINDOWS["webview"]:
+        try:
+            import webview
+            webview.create_window("PowerOverlay – Værtsskærm", url, width=1280, height=760,
+                                  background_color="#000000")
+            return "webview"
+        except Exception as e:  # noqa: BLE001
+            print(f"[værtsskærm] pywebview fejlede ({e}) – prøver Edge")
+    edge = find_edge()
+    if edge:
+        subprocess.Popen([edge, f"--app={url}", "--new-window", f"--user-data-dir={os.path.join(DATA_DIR, 'monitor-profile')}",
+                          "--no-first-run", "--no-default-browser-check", "--window-size=1280,760"])
+        return "edge"
+    webbrowser.open(url)
+    return "browser"
 
 
 def run_update(info):
@@ -1008,6 +1037,7 @@ def open_window(url):
             import webview  # pywebview
             win = webview.create_window(WINDOW_TITLE, url + "?primary=1", width=1440, height=900,
                                         min_size=(900, 600), background_color="#0e1117")
+            WINDOWS["webview"] = True
             webview.start(private_mode=False, storage_path=os.path.join(DATA_DIR, "webview"))
             return True
         except ImportError:
@@ -1064,6 +1094,7 @@ def main():
             open_window(base + "/control")
         return
 
+    WINDOWS["base"] = base
     srv = Server((host, port), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     refresh_hotkeys()

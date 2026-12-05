@@ -196,7 +196,10 @@
     const g = resolve(item);
     if (!g) return toast("Ingen data til denne grafik", true);
     try {
-      await api("/api/show", { graphic: g, cueId: item.id });
+      const nx = S.items[i + 1];
+      let nextTitle = "";
+      if (nx) { try { nextTitle = nx.title || resolve(nx)?.title || ""; } catch (e) { /* ignore */ } }
+      await api("/api/show", { graphic: { ...g, nextTitle }, cueId: item.id });
       S.liveCueId = item.id;
       renderRundown();
       clearTimeout(take._auto);
@@ -1127,6 +1130,8 @@
         ${has ? `<button type="button" class="link" data-icon-del="${s.key}" title="Brug det medfølgende ikon igen">Nulstil</button>` : ""}</div></div>`;
     }).join("");
     f.socialIconsWhite.checked = !!c.socialIconsWhite;
+    f.monitorAutoOpen.checked = c.monitorAutoOpen !== false;
+    $("#urlMonitor").textContent = location.origin + "/monitor";
     $("#urlOverlay").textContent = location.origin + "/overlay";
     $("#urlControl").textContent = location.origin + "/control";
     showHotkeyStatus(c.hotkeyStatus);
@@ -1147,7 +1152,7 @@
     const body = {
       eventTitle: f.eventTitle.value, minMaps: Number(f.minMaps.value) || 2, leagueMinMaps: Number(f.leagueMinMaps.value) || 3, defaultSource: f.defaultSource.value,
       defaultScale: clamp((Number(f.defaultScale.value) || 100) / 100, 0.3, 1.6),
-      accentColor: f.accentColor.value, mvpColor: f.mvpColor.value, showLogo: f.showLogo.checked, socialIconsWhite: f.socialIconsWhite.checked,
+      accentColor: f.accentColor.value, mvpColor: f.mvpColor.value, showLogo: f.showLogo.checked, socialIconsWhite: f.socialIconsWhite.checked, monitorAutoOpen: f.monitorAutoOpen.checked,
       hotkeys: { next: f.hk_next.value, prev: f.hk_prev.value, take: f.hk_take.value, out: f.hk_out.value },
     };
     if (f.apiKey.value.trim()) body.apiKey = f.apiKey.value.trim();
@@ -1410,4 +1415,13 @@
     if (frame() && frame().__show) go(); else $("#preview").addEventListener("load", () => setTimeout(go, 200), { once: true });
   }
   init().catch((e) => toast("Opstart fejlede: " + e.message, true));
+  // ---------- værtsskærm
+  const openMonitor = async (quiet) => {
+    try {
+      const r = await api("/api/monitor/open", {});
+      if (!quiet) toast(r.how === "already" ? "Værtsskærmen er allerede åben" : "Værtsskærmen åbnes – træk den over på værternes skærm");
+    } catch (e) { if (!quiet) toast("Kunne ikke åbne værtsskærmen: " + e.message, true); }
+  };
+  $("#btnMonitor").onclick = () => openMonitor(false);
+  if (PRIMARY) setTimeout(() => { if (S.config && S.config.monitorAutoOpen !== false) openMonitor(true); }, 1500);
 })();

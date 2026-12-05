@@ -508,3 +508,21 @@ body.preview { background: repeating-conic-gradient(#1b1f27 0% 25%, #222731 0% 5
 .gfx.fullscreen .fs-back { animation: fsBackIn .45s ease-out both; }
 @keyframes fsBackIn { from { opacity: 0; } }
 .gfx.fullscreen .panel { border-radius: 0 !important; }
+
+/* v19: værtsskærm */
+html.monitor { width: auto; height: auto; background: #000; }
+html.monitor body { position: relative; background: #05070b; overflow: hidden; }
+html.monitor .fs-back { display: none; }
+#monBar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; gap: 28px; padding: 0 36px;
+  background: #0d1118; border-top: 1px solid rgba(255,255,255,.08); font-size: 26px; letter-spacing: .06em; color: #aab2c4; z-index: 10; }
+#monBar .mb-state { display: flex; align-items: center; gap: 12px; font-weight: 800; color: #aab2c4; }
+#monBar .mb-state i { width: 16px; height: 16px; border-radius: 50%; background: #4b5363; }
+#monBar.on .mb-state { color: #fff; } #monBar.on .mb-state i { background: #ff3344; box-shadow: 0 0 12px #ff3344; animation: monPulse 1.4s ease-in-out infinite; }
+#monBar .mb-title { color: #fff; font-weight: 700; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#monBar .mb-next { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#monBar .mb-next b { color: var(--accent); font-weight: 800; margin-left: 10px; }
+#monBar .mb-clock { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+#monIdle { position: absolute; left: 0; right: 0; top: 0; bottom: 64px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #3a4150; letter-spacing: .08em; text-transform: uppercase; }
+@keyframes monPulse { 50% { opacity: .35; } }
+#monIdle { flex-direction: column; gap: 18px; }
+#monIdle small { font-size: 22px; letter-spacing: .04em; text-transform: none; color: #59606e; }
