@@ -550,23 +550,21 @@
       panels.forEach((p) => p.style.removeProperty("min-height"));
       if (!hosts) {
         el.classList.add("custom-w");
-        let pw = el.offsetWidth;
-        for (let i = 0; i < 5; i++) {
-          const want = Math.round(el.offsetHeight * R);
-          if (Math.abs(want - pw) < 2) break;
-          pw = Math.max(600, want);
+        // Find en bredde, hvor alt indhold kan være i 16:9: start ved den naturlige bredde og gør
+        // grafikken kun bredere (aldrig smallere), til højden passer – så konvergerer det altid.
+        const fit = () => {
+          let pw = Math.max(600, el.offsetWidth);
           el.style.setProperty("--pw", pw + "px");
-        }
-        // tekst, der ikke kan være i bredden (fx lange ord i store titler), gøres mindre, til alt er synligt
-        if (fitText(el)) {
-          for (let i = 0; i < 4; i++) {
-            const want = Math.round(el.offsetHeight * R);
-            if (Math.abs(want - pw) < 2) break;
-            pw = Math.max(600, want); el.style.setProperty("--pw", pw + "px");
+          for (let i = 0; i < 12; i++) {
+            const want = Math.ceil(el.offsetHeight * R);
+            if (want <= pw + 1) break;
+            pw = want; el.style.setProperty("--pw", pw + "px");
           }
-          fitText(el);
-        }
-        // kan grafikken ikke blive smal nok, gøres panelet højere, så formatet passer præcist
+          return pw;
+        };
+        fit();
+        if (fitText(el)) fit(); // meget lange ord gøres mindre, så de kan være
+        // fyld op i højden, så formatet passer præcist til skærmen
         const missing = Math.round(el.offsetWidth / R) - el.offsetHeight;
         if (missing > 0 && panels.length) {
           const big = panels.reduce((a, b) => (b.offsetHeight > a.offsetHeight ? b : a));
