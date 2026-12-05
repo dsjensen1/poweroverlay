@@ -125,7 +125,7 @@ Vælg et element i rundown. I preview kan du nu:
 - Hjørnerne skalerer grafikken.
 - Siderne gør panelet bredere eller smallere. Indholdet flyttes rundt, så teksten strækkes ikke.
 - Feltet *Rotation* drejer grafikken.
-- Under **🎨 Tilpas udseende** kan du sætte grafikken til **⛶ Fuld skærm** (den tilpasses skærmens 16:9-format og fylder hele billedet; værterne fordeles jævnt og gøres store), ændre baggrundens gennemsigtighed, **tekststørrelsen** for al tekst i grafikken, størrelsen på sekundær tekst, runde hjørner og accentfarve. Du kan også skjule showets logo eller underteksten for netop den grafik.
+- Under **🎨 Tilpas udseende** kan du sætte grafikken til **⛶ Fuld skærm** (det kan også vælges direkte, når grafikken tilføjes eller redigeres) (den tilpasses skærmens 16:9-format og fylder hele billedet; værterne fordeles jævnt og gøres store), ændre baggrundens gennemsigtighed, **tekststørrelsen** for al tekst i grafikken, størrelsen på sekundær tekst, runde hjørner og accentfarve. Du kan også skjule showets logo eller underteksten for netop den grafik.
 
 Hvis du flytter en grafik, mens den er LIVE, glider den også på plads i OBS.
 

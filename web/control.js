@@ -595,7 +595,8 @@
     return st;
   }
   function applyStyle(st) {
-    const it = curItem(); if (!it || it.locked) return;
+    const it = curItem(); if (!it) return;
+    if (it.locked) { refreshEditor(true); return toast("Grafikken er låst 🔒 – lås den op for at ændre udseendet", true); }
     if (Object.keys(st).length) it.style = st; else delete it.style;
     frame()?.__place?.(layoutOf(it), it.style || {});
     refreshEditor();
@@ -940,6 +941,11 @@
     const it = { id: S.editingId || uid(), type: t };
     if (old && old.layout) it.layout = old.layout;
     if (old && old.locked) it.locked = true;
+    // udseende (fuld skærm, tekststørrelse …) og grafik-specifikke billeder må ikke forsvinde, når grafikken redigeres
+    if (old && old.style) it.style = { ...old.style };
+    if (old && old.photos) it.photos = { ...old.photos };
+    if (F.fullscreen.checked) { it.style = { ...(it.style || {}), fullscreen: true }; }
+    else if (it.style) { delete it.style.fullscreen; delete it.style.fullBg; if (!Object.keys(it.style).length) delete it.style; }
     const title = F.title.value.trim(), sub = F.subtitle.value.trim();
     if (title) it.title = title;
     if (sub) it.subtitle = sub;
@@ -1042,6 +1048,7 @@
     F.hotkey.value = it.hotkey || "";
     F.autoOut.value = it.autoOut || "";
     F.planTime.value = it.planSec ? fmtDur(it.planSec) : "";
+    F.fullscreen.checked = !!(it.style && it.style.fullscreen);
     F.kicker.value = it.kicker || "";
     if (it.metric) F.metric.value = it.metric;
     F.dir.value = it.dir || "desc";
