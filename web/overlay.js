@@ -16,7 +16,9 @@
     document.title = "PowerOverlay – Værtsskærm";
     const bar = document.createElement("div");
     bar.id = "monBar";
-    bar.innerHTML = `<span class="mb-state"><i></i><b>KLAR</b></span><span class="mb-title"></span><span class="mb-next"></span><span class="mb-clock"></span>`;
+    bar.innerHTML = `<span class="mb-state"><i></i><b>KLAR</b></span><span class="mb-title"></span><span class="mb-next"></span><span class="mb-seg"><span class="ms-prog"><i></i></span><b class="ms-time"></b></span><span class="mb-clock"></span>`;
+    const warnEl = document.createElement("div");
+    warnEl.id = "monWarn"; document.body.appendChild(warnEl);
     document.body.appendChild(bar);
     const idle = document.createElement("div");
     idle.id = "monIdle"; idle.innerHTML = "Ingen grafik på skærmen<small>Dobbeltklik for fuld skærm · træk vinduet over på værternes skærm</small>";
@@ -24,10 +26,29 @@
       if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {});
     });
     document.body.appendChild(idle);
-    setInterval(() => { bar.querySelector(".mb-clock").textContent = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }); }, 1000);
+    setInterval(() => { bar.querySelector(".mb-clock").textContent = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }); renderSeg(); }, 500);
+  }
+  let seg = null, clockOff = 0;
+  const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function renderSeg() {
+    const box = document.querySelector("#monBar .mb-seg"), w = document.getElementById("monWarn");
+    if (!seg) { box.style.display = "none"; w.className = ""; document.body.classList.remove("time-over"); return; }
+    box.style.display = "";
+    const el = (Date.now() + clockOff) / 1000 - seg.startedAt, plan = Number(seg.planSec) || 0;
+    const over = plan && el > plan, warn = plan && !over && plan - el <= 30;
+    box.className = "mb-seg" + (over ? " over" : warn ? " warn" : "");
+    box.querySelector(".ms-time").textContent = plan ? fmt(el) + " / " + fmt(plan) : fmt(el);
+    box.querySelector(".ms-prog").style.display = plan ? "" : "none";
+    box.querySelector(".ms-prog i").style.width = plan ? Math.min(100, el / plan * 100) + "%" : "0";
+    if (over) { w.className = "on over"; w.innerHTML = `TIDEN ER GÅET <b>+${fmt(el - plan)}</b><small>${esc(seg.title || "")}</small>`; }
+    else if (warn) { w.className = "on warn"; w.innerHTML = `${fmt(plan - el)} TILBAGE<small>${esc(seg.title || "")}</small>`; }
+    else w.className = "";
+    document.body.classList.toggle("time-over", !!over);
   }
   function monitorStatus(state) {
     if (!MONITOR) return;
+    if (state.now) clockOff = state.now * 1000 - Date.now();
+    seg = state.segment || null; renderSeg();
     const on = state.action === "show" && state.graphic;
     const bar = document.getElementById("monBar");
     bar.classList.toggle("on", !!on);

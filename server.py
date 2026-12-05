@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.18.0"
+VERSION = "3.19.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -472,7 +472,7 @@ class Bus:
     def __init__(self):
         self.clients = []
         self.lock = threading.Lock()
-        self.state = {"seq": 0, "action": "hide", "graphic": None, "cueId": None, "ts": time.time()}
+        self.state = {"seq": 0, "action": "hide", "graphic": None, "cueId": None, "ts": time.time(), "segment": None}
         self.ever_had_control = False
         self.last_control_seen = time.time()
 
@@ -500,10 +500,14 @@ class Bus:
         for c in clients:
             c.q.put(payload)
 
-    def publish(self, action, graphic=None, cue_id=None):
+    def publish(self, action, graphic=None, cue_id=None, segment=...):
+        """segment: scenens timer ({id, title, planSec, startedAt}). Udeladt = behold den nuværende."""
         with self.lock:
+            seg = self.state.get("segment") if segment is ... else segment
+            if seg and not seg.get("startedAt"):
+                seg = {**seg, "startedAt": time.time()}
             self.state = {"seq": self.state["seq"] + 1, "action": action, "graphic": graphic,
-                          "cueId": cue_id, "ts": time.time()}
+                          "cueId": cue_id, "ts": time.time(), "segment": seg, "now": time.time()}
             clients = list(self.clients)
         self._send(clients, "state", self.state)
         return self.state
@@ -782,7 +786,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/monitor/open":
                 return self.send_json({"ok": True, "how": open_monitor()})
             if path == "/api/show":
+                if "segment" in body:
+                    return self.send_json(BUS.publish("show", body.get("graphic"), body.get("cueId"), body.get("segment")))
                 return self.send_json(BUS.publish("show", body.get("graphic"), body.get("cueId")))
+            if path == "/api/segment":
+                st = BUS.state
+                return self.send_json(BUS.publish(st["action"], st["graphic"], st["cueId"], body.get("segment")))
             if path == "/api/update/install":
                 if UPDATE_STATE.get("running"):
                     return self.send_json({"error": "Opdatering er allerede i gang"}, 409)
@@ -890,7 +899,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         c = BUS.subscribe(role, cid, primary)
         try:
-            self.wfile.write(f"event: state\ndata: {json.dumps(BUS.state, ensure_ascii=False)}\n\n".encode())
+            self.wfile.write(f"event: state\ndata: {json.dumps({**BUS.state, 'now': time.time()}, ensure_ascii=False)}\n\n".encode())
             self.wfile.flush()
             while True:
                 try:

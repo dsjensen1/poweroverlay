@@ -244,6 +244,8 @@
             <label>Hotkey (valgfri) <input name="hotkey" class="hk" type="text" readonly placeholder="Klik og tryk en tast"></label>
             <label>Auto-OUT efter (sek.) <input name="autoOut" type="number" min="0" max="600" placeholder="Aldrig"></label>
           </div>
+          <label>Planlagt tid på scenen <span class="hint">(fx 2:30 eller 3 for 3 min – værterne får en advarsel, når den er overskredet)</span>
+            <input name="planTime" type="text" placeholder="Ingen grænse"></label>
           <div class="row-btns">
             <button type="button" id="btnCancelEdit" class="ghost" hidden>Annullér</button>
             <button type="button" id="btnPreviewNew" class="ghost">Preview</button>
@@ -347,6 +349,15 @@
 <input type="file" id="iconsInput" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
 <div id="toast" class="toast"></div>
 
+<footer id="segBar" class="segbar idle">
+  <span class="sg-lbl">⏱ SCENE</span>
+  <span class="sg-title">Ingen scene i gang</span>
+  <div class="sg-prog"><i></i></div>
+  <span class="sg-time">0:00</span>
+  <span class="sg-show" title="Samlet showtid / planlagt tid for hele rundown"></span>
+  <button id="bSegReset" class="ghost sm" title="Start scenens timer forfra">⟲</button>
+  <button id="bSegStop" class="ghost sm" title="Stop timeren">■</button>
+</footer>
 <script src="/static/stats.js"></script>
 <script src="/static/control.js"></script>
 </body>

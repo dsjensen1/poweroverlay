@@ -118,6 +118,7 @@
       sub = (g && g.rows ? g.rows.map((r) => r.player.name).join(", ") : "") + src;
     }
     if (item.autoOut) sub += ` · auto-OUT ${item.autoOut}s`;
+    if (item.planSec) sub += ` · ⏱ ${fmtDur(item.planSec)}`;
     const title = item.title || (S.players.length ? resolve(item)?.title : null) || label;
     return { label, title, sub };
   }
@@ -202,7 +203,13 @@
       const nx = S.items[flowIdx + 1];
       let nextTitle = "";
       if (nx) { try { nextTitle = nx.title || resolve(nx)?.title || ""; } catch (e) { /* ignore */ } }
-      await api("/api/show", { graphic: { ...g, nextTitle }, cueId: item.id });
+      const body = { graphic: { ...g, nextTitle }, cueId: item.id };
+      // scenens timer starter forfra, når flowet går videre til en ny scene (ikke ved åbn/luk udenom)
+      if (!peek && (!S.segment || S.segment.id !== item.id)) {
+        body.segment = { id: item.id, title: item.title || g.title || "", planSec: Number(item.planSec) || 0,
+          showStart: S.segment?.showStart || Date.now() / 1000 + (S.clockOff || 0) / 1000 };
+      }
+      await api("/api/show", body);
       S.liveCueId = item.id;
       if (!peek) { S.flowCueId = item.id; S.peekClosed = false; }
       renderRundown();
@@ -938,6 +945,9 @@
     if (sub) it.subtitle = sub;
     if (F.hotkey.value) it.hotkey = F.hotkey.value;
     if (Number(F.autoOut.value) > 0) it.autoOut = Number(F.autoOut.value);
+    const pt = parseDur(F.planTime.value);
+    if (pt === null) return { error: "Planlagt tid skal skrives som minutter (3) eller mm:ss (2:30)" };
+    if (pt > 0) it.planSec = pt;
     if (["top5", "bottom5", "custom", "team", "player", "lower", "form"].includes(t) && F.source.value !== "playoff") it.source = F.source.value;
     if (t === "form") {
       if (!F.steamId.value) return { error: "Vælg en spiller" };
@@ -1031,6 +1041,7 @@
     F.subtitle.value = it.subtitle || "";
     F.hotkey.value = it.hotkey || "";
     F.autoOut.value = it.autoOut || "";
+    F.planTime.value = it.planSec ? fmtDur(it.planSec) : "";
     F.kicker.value = it.kicker || "";
     if (it.metric) F.metric.value = it.metric;
     F.dir.value = it.dir || "desc";
@@ -1366,6 +1377,9 @@
   }));
 
   function onState(st) {
+    if (st.now) S.clockOff = st.now * 1000 - Date.now();
+    S.segment = st.segment || null;
+    renderSegBar();
     const on = st.action === "show" && st.graphic;
     S.liveCueId = on ? st.cueId : null;
     const el = $("#onair");
@@ -1435,4 +1449,38 @@
   };
   $("#btnMonitor").onclick = () => openMonitor(false);
   if (PRIMARY) setTimeout(() => { if (S.config && S.config.monitorAutoOpen !== false) openMonitor(true); }, 1500);
+  // ---------- scenetimer
+  function parseDur(v) {
+    v = String(v || "").trim(); if (!v) return 0;
+    let m;
+    if ((m = v.match(/^(\d+):(\d{1,2})$/))) return Number(m[1]) * 60 + Number(m[2]);
+    if ((m = v.replace(",", ".").match(/^\d+(\.\d+)?$/))) return Math.round(Number(v.replace(",", ".")) * 60);
+    return null;
+  }
+  function fmtDur(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
+  function renderSegBar() {
+    const bar = $("#segBar"); if (!bar) return;
+    const sg = S.segment;
+    const planTotal = S.items.reduce((a, x) => a + (Number(x.planSec) || 0), 0);
+    if (!sg) {
+      bar.className = "segbar idle";
+      bar.querySelector(".sg-title").textContent = "Ingen scene i gang – timeren starter ved næste TAKE";
+      bar.querySelector(".sg-time").textContent = "–";
+      bar.querySelector(".sg-prog i").style.width = "0";
+      bar.querySelector(".sg-show").textContent = planTotal ? "Planlagt show: " + fmtDur(planTotal) : "";
+      return;
+    }
+    const now = (Date.now() + (S.clockOff || 0)) / 1000;
+    const el = now - sg.startedAt, plan = Number(sg.planSec) || 0;
+    const over = plan && el > plan, warn = plan && !over && plan - el <= 30;
+    bar.className = "segbar" + (over ? " over" : warn ? " warn" : "");
+    bar.querySelector(".sg-title").textContent = sg.title || "";
+    bar.querySelector(".sg-time").textContent = plan ? `${fmtDur(el)} / ${fmtDur(plan)}${over ? "  (+" + fmtDur(el - plan) + ")" : ""}` : fmtDur(el);
+    bar.querySelector(".sg-prog i").style.width = plan ? Math.min(100, el / plan * 100) + "%" : "0";
+    bar.querySelector(".sg-show").textContent = "Show " + fmtDur(now - (sg.showStart || sg.startedAt)) + (planTotal ? " / " + fmtDur(planTotal) : "");
+  }
+  setInterval(renderSegBar, 500);
+  $("#bSegReset").onclick = () => { if (S.segment) api("/api/segment", { segment: { ...S.segment, startedAt: 0 } }); };
+  $("#bSegStop").onclick = () => api("/api/segment", { segment: null });
 })();

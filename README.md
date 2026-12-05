@@ -9,6 +9,10 @@ Grafikprogram til OBS med playoff-statistik fra PowerStats.dk (sæson 33).
 
 Hver grafik i rundown har en **▶**-knap. Den viser grafikken med det samme uden at flytte rundown-flowet, og den bliver til **■**, som lukker den igen. Mens den er åben, står der "NÆSTE fortsætter herfra" ved det element, flowet er nået til. **NÆSTE** går derfra, også når grafikken er lukket igen. En grafiks egen hotkey virker på samme måde: tryk én gang for at åbne og igen for at lukke.
 
+## Scenetimer
+
+Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3` for 3 minutter. Nederst i programmet står scenens timer, en fremdriftslinje og den samlede showtid i forhold til den planlagte. Timeren starter, når flowet går videre til en ny scene med TAKE eller NÆSTE. Den fortsætter efter OUT, så I kan blive ved med at snakke om emnet, og åbn/luk-knappen nulstiller den ikke. Med 30 sekunder tilbage bliver den orange, og når tiden er overskredet, blinker en rød advarsel på **Værtsskærmen** med, hvor meget I er over. **⟲** starter timeren forfra, og **■** stopper den.
+
 ## Værtsskærm
 
 Når programmet starter, åbner det et ekstra vindue, **Værtsskærmen**. Det viser den grafik, der er på, i fuld skærm, så værterne kan læse den uden at knibe øjnene sammen. Nederst står ON AIR/KLAR, titlen på grafikken, hvad der kommer **næste gang** og klokken. Træk vinduet over på værternes skærm, og dobbeltklik for fuld skærm. Knappen **🖥 Værtsskærm** øverst åbner det igen, og under Indstillinger kan du slå den automatiske åbning fra. Adressen er `http://localhost:8787/monitor`. OBS-overlayet påvirkes ikke.
