@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.22.0"
+VERSION = "3.23.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -404,6 +404,89 @@ _placeholder = {"hashes": None}
 _psphoto_lock = threading.Lock()
 
 
+# --------------------------------------------------------------------------- én serie (bo3) fra slutspillet
+
+STAGE_NAMES = {"winners": "Winners", "losers": "Losers", "grandFinal": "Grand final"}
+
+
+def _series_row(r, g, team):
+    t1 = (g.get("team1") or {}).get("teamName")
+    mine, theirs = (g.get("team1score"), g.get("team2score")) if team == t1 else (g.get("team2score"), g.get("team1score"))
+    n = lambda k: float(r.get(k) or 0)  # noqa: E731
+    return {
+        "map": str(g.get("mapName") or "").replace("de_", "").capitalize(),
+        "score": f"{mine}-{theirs}", "won": (mine or 0) > (theirs or 0),
+        "rounds": int(n("roundsPlayed")), "kills": int(n("kills")), "deaths": int(n("deaths")), "assists": int(n("assists")),
+        "adr": n("adr"), "kast": n("kast"), "rating": n("rating30"), "swing": n("swingPct"), "hsPct": n("hs"),
+        "openingKills": int(n("fk")), "openingDeaths": int(n("firstDeaths")),
+        "multiKills": int(n("threeKillRounds") + n("fourKillRounds") + n("fiveKillRounds")),
+        "clutchesWon": int(sum(n(f"clutch1v{i}Wins") for i in range(1, 6))),
+    }
+
+
+def _series_total(maps):
+    R = sum(m["rounds"] for m in maps) or 1
+    K = sum(m["kills"] for m in maps) or 1
+    w = lambda k: sum(m[k] * m["rounds"] for m in maps) / R  # noqa: E731 – som PowerStats: vægtet med runder
+    s = lambda k: sum(m[k] for m in maps)  # noqa: E731
+    return {"maps": len(maps), "rounds": R, "kills": s("kills"), "deaths": s("deaths"), "assists": s("assists"),
+            "adr": w("adr"), "kast": w("kast"), "rating": w("rating"), "swing": w("swing"),
+            "hsPct": sum(m["hsPct"] * m["kills"] for m in maps) / K,
+            "openingKills": s("openingKills"), "openingDeaths": s("openingDeaths"),
+            "multiKills": s("multiKills"), "clutchesWon": s("clutchesWon")}
+
+
+def fetch_series_list(season, force=False):
+    data, _, _ = cached_json(f"playoff_{season}_overview", f"{INTERNAL_BASE}/Playoff/{season}/overview", force=force)
+    out = []
+    for sec in (data.get("bracket") or {}).get("sections") or []:
+        for r in sec.get("rounds") or []:
+            for m in r.get("matches") or []:
+                if not m.get("matchId") or not m.get("isComplete", True):
+                    continue
+                stage = STAGE_NAMES.get(sec.get("key"), sec.get("key") or "")
+                stage = stage if sec.get("key") == "grandFinal" else f"{stage} runde {r.get('roundNumber')}"
+                t1, t2 = (m.get("team1") or {}).get("name"), (m.get("team2") or {}).get("name")
+                out.append({"id": m["matchId"], "stage": stage, "team1": t1, "team2": t2,
+                            "score1": m.get("score1"), "score2": m.get("score2"),
+                            "label": f"{stage}: {t1} {m.get('score1')}-{m.get('score2')} {t2}"})
+    return out
+
+
+def fetch_series(match_id, force=False):
+    games, _, _ = cached_json(f"match_{match_id}", f"{INTERNAL_BASE}/Match/{match_id}", force=force)
+    games = [g for g in games or [] if g.get("gameid")]
+    if not games:
+        raise ValueError("Serien blev ikke fundet")
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        rows = list(ex.map(lambda g: cached_json(f"playermatch_{g['gameid']}", f"{INTERNAL_BASE}/PlayerMatch/{g['gameid']}", force=force)[0], games))
+    t1, t2 = (games[0].get("team1") or {}).get("teamName"), (games[0].get("team2") or {}).get("teamName")
+    players, w1, w2, maps = {}, 0, 0, []
+    for g, rs in zip(games, rows):
+        a, b = g.get("team1score") or 0, g.get("team2score") or 0
+        # holdene kan bytte plads mellem maps – tæl sejre ud fra holdnavn
+        g1 = (g.get("team1") or {}).get("teamName")
+        if (a > b) == (g1 == t1):
+            w1 += 1
+        else:
+            w2 += 1
+        maps.append({"map": str(g.get("mapName") or "").replace("de_", "").capitalize(),
+                     "s1": a if g1 == t1 else b, "s2": b if g1 == t1 else a})
+        for r in rs or []:
+            sid = str(r.get("steamId") or "")
+            team = (r.get("team") or {}).get("teamName") or ""
+            if not sid:
+                continue
+            P = players.setdefault(sid, {"steamId": sid, "name": (r.get("account") or {}).get("playerName") or r.get("playerName") or sid,
+                                         "team": team, "maps": []})
+            P["maps"].append(_series_row(r, g, team))
+    for P in players.values():
+        P["total"] = _series_total(P["maps"])
+    return {"matchId": match_id, "team1": t1, "team2": t2, "score1": w1, "score2": w2, "maps": maps,
+            "date": games[0].get("match_time"),
+            "players": sorted(players.values(), key=lambda p: -p["total"]["rating"])}
+
+
 def placeholder_hashes():
     """Billedet dust2 sender for spillere uden foto – så vi kan springe det over."""
     if _placeholder["hashes"] is None:
@@ -716,6 +799,16 @@ class Handler(BaseHTTPRequestHandler):
                                             f"{INTERNAL_BASE}/Playoff/{season}/players", force="refresh" in qs)
                 prefetch_photos([str(p.get("steamId")) for p in data or []])
                 return self.send_json({"season": season, "fetched": ts, "source": src, "players": data})
+            if path == "/api/series/list":
+                return self.send_json({"series": fetch_series_list(int(CONFIG["season"]), force="refresh" in qs)})
+            if path == "/api/series":
+                mid = qs.get("id", [""])[0]
+                if not SAFE_ID.match(mid):
+                    return self.send_json({"error": "Ugyldigt id"}, 400)
+                try:
+                    return self.send_json(fetch_series(mid, force="refresh" in qs))
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"error": str(e)}, 502)
             if path == "/api/playoff/overview":
                 season = int(qs.get("season", [CONFIG["season"]])[0])
                 data, ts, src = cached_json(f"playoff_{season}_overview",

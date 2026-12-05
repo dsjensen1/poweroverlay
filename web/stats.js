@@ -266,14 +266,18 @@
           })),
         };
       }
+      case "series":
       case "mvp":
       case "player": {
         const mvp = item.type === "mvp";
+        const sd = item.type === "series" ? item.seriesData : null;
+        if (item.type === "series" && !(sd && sd.player)) return null;
         // sektioner på kortet: playoff, grundspil og/eller Ligaen + Playoffs
-        let secs = Array.isArray(item.sections) && item.sections.length ? item.sections.slice() : ["playoff", "league"];
-        const id = item.steamId || null;
+        let secs = Array.isArray(item.sections) && (item.sections.length || sd) ? item.sections.slice() : ["playoff", "league"];
+        const id = item.steamId || (sd && sd.player.steamId) || null;
         let p = null;
         if (id) p = findPlayer(id, secs[0], ctx) || findPlayer(id, "playoff", ctx) || findPlayer(id, "league", ctx);
+        if (!p && sd) p = { steamId: sd.player.steamId, name: sd.player.name, team: sd.player.team };
         if (!p && mvp) {
           const asrc = item.autoBy || "season";
           p = autoMvp(poolFor(asrc, ctx), champion, minMapsFor(asrc, item, ctx));
@@ -281,7 +285,7 @@
         if (!p) return null;
         const data = { playoff: findPlayer(p.steamId, "playoff", ctx), league: findPlayer(p.steamId, "league", ctx), season: findPlayer(p.steamId, "season", ctx) };
         secs = secs.filter((k) => data[k]);
-        if (!secs.length) secs = ["playoff", "league", "season"].filter((k) => data[k]).slice(0, 1);
+        if (!secs.length && !sd) secs = ["playoff", "league", "season"].filter((k) => data[k]).slice(0, 1);
         // placeringen i headeren kan vælges uafhængigt af sektionerne
         const first = item.rankBy && !["auto", "none"].includes(item.rankBy) ? item.rankBy : secs[0];
         const pool = eligible(poolFor(first, ctx), minMapsFor(first, item, ctx));
@@ -301,13 +305,31 @@
           ],
           bars: item.formBars ? (fd.form || []).map((m) => ({ r: m.r, w: m.w })) : null,
         }] : [];
-        const sections = secs.map((k, i) => {
+        const tiles6 = (d, big) => [
+          { label: "RATING 3.0", value: fmt(d.rating, "dec2"), big },
+          { label: "K-D", value: `${d.kills}-${d.deaths}` },
+          { label: "ADR", value: fmt(d.adr, "dec1") },
+          { label: "KAST", value: fmt(d.kast, "pct1") },
+          { label: "HS%", value: fmt(d.hsPct, "pct0") },
+          { label: "SWING", value: fmt(d.swing, "swing") },
+        ];
+        const seriesSecs = [];
+        if (sd) {
+          const t = sd.player.total, opp = sd.player.team === sd.team1 ? sd.team2 : sd.team1;
+          const mine = sd.player.team === sd.team1 ? `${sd.score1}-${sd.score2}` : `${sd.score2}-${sd.score1}`;
+          seriesSecs.push({ key: "series", title: `Serien mod ${opp}`,
+            sub: `${mine} i maps · ${sd.player.maps.map((m) => `${m.map} ${m.score}`).join(" · ")} · ${t.multiKills} multi-kills · ${t.clutchesWon} clutches`,
+            tiles: tiles6(t, true) });
+          if (item.showMaps) sd.player.maps.forEach((m) => seriesSecs.push({ key: "map", title: `${m.map} ${m.score}`,
+            sub: `${m.won ? "Vundet" : "Tabt"} · åbninger ${m.openingKills}-${m.openingDeaths} · ${m.multiKills} multi-kills`, tiles: tiles6(m, false) }));
+        }
+        const sections = seriesSecs.concat(secs.map((k, i) => {
           const d = data[k];
           return {
             key: k, title: TITLES[k],
             sub: `${d.maps} maps · åbninger ${d.openingKills}-${d.openingDeaths} · ${d.clutchesWon} clutches${d.multiKills != null ? ` · ${d.multiKills} multi-kills` : ""}`,
             tiles: [
-              { label: "RATING 3.0", value: fmt(d.rating, "dec2"), big: i === 0 },
+              { label: "RATING 3.0", value: fmt(d.rating, "dec2"), big: !sd && i === 0 },
               { label: "K-D", value: `${d.kills}-${d.deaths}` },
               { label: "ADR", value: fmt(d.adr, "dec1") },
               { label: "KAST", value: fmt(d.kast, "pct1") },
@@ -315,17 +337,18 @@
               { label: "SWING", value: fmt(d.swing, "swing") },
             ],
           };
-        });
+        }));
         sections.push(...formSec);
         const pp = data.playoff, lp = data.league;
         const cmpOk = item.showCompare && pp && lp && pp.rating != null && lp.rating != null;
         const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Ligaen + Playoffs" }[first];
         return {
-          layout: "card", tone: mvp ? "mvp" : "focus", kicker: `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
-          title: item.title || (mvp ? "Turneringens MVP" : "Spillerfokus"),
+          layout: "card", tone: mvp ? "mvp" : "focus", kicker: sd ? `${ctx.eventTitle || "POWER Ligaen"} · ${sd.stage || "Slutspil"}` : `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
+          title: item.title || (sd ? `${p.name} mod ${p.team === sd.team1 ? sd.team2 : sd.team1}` : mvp ? "Turneringens MVP" : "Spillerfokus"),
           subtitle: item.subtitle || "",
           player: p,
-          rankText: item.rankBy === "none" ? "" : rank > 0 ? `#${rank} af ${pool.length} på rating · ${srcWord}` : "",
+          rankText: item.rankBy === "none" ? "" : sd ? (sd.rank ? `#${sd.rank} af ${sd.count} på rating i serien` : "")
+            : rank > 0 ? `#${rank} af ${pool.length} på rating · ${srcWord}` : "",
           champion: mvp && champion && p.team === champion,
           sections,
           compare: !cmpOk ? null : {
@@ -607,6 +630,7 @@
     form: "Form og stabilitet",
     hosts: "Værter",
     sponsors: "Sponsorer",
+    series: "Spiller i en serie",
     podium: "Podie",
     prediction: "Power Rankings",
   };

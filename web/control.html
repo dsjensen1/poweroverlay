@@ -130,6 +130,7 @@
               </optgroup>
               <optgroup label="Spillere">
                 <option value="player">Spillerfokus (stort kort)</option>
+                <option value="series">Spiller i én serie (fx ETYYY mod XI)</option>
                 <option value="compare">Custom: vælg spillere og stats</option>
                 <option value="lower">Lower third (spiller nederst på skærmen)</option>
                 <option value="form">Form og stabilitet (dårlig / normal / god dag)</option>
@@ -153,7 +154,13 @@
           <label data-for="top5 bottom5 custom team lower form">Data fra
             <select name="source"><option value="playoff">Ligaen Playoffs</option><option value="league">Ligaen – grundspil (sæson 33)</option><option value="season">Ligaen + Ligaen Playoffs</option></select>
           </label>
-          <div data-for="mvp player" class="picker">
+          <div data-for="series" class="picker">
+            <label>Serie fra slutspillet <select name="seriesId" id="fSeries"><option value="">Henter serier…</option></select></label>
+            <label>Spiller <select name="seriesPlayer" id="fSeriesPlayer"><option value="">– vælg serie først –</option></select></label>
+            <label class="chk"><input type="checkbox" name="showMaps"> Vis også stats for hvert map</label>
+            <p class="hint">Stats for serien vises øverst. Sæt flueben herunder for at vise sæsonens stats ved siden af til sammenligning.</p>
+          </div>
+          <div data-for="mvp player series" class="picker">
             <label>Sektioner på kortet <span class="hint">(den første bestemmer placeringen "#x af y")</span></label>
             <div class="checks one">
               <label><input type="checkbox" name="secPlayoff" checked> Playoff stats (Ligaen Playoffs)</label>
@@ -164,7 +171,7 @@
                 <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Ligaen + Playoffs</option></select></label>
             </div>
           </div>
-          <div data-for="mvp player form" class="picker">
+          <div data-for="mvp player form series" class="picker">
             <label>Form og stabilitet – visning</label>
             <div class="checks one">
               <label><input type="checkbox" name="formBars"> Vis søjler med rating pr. map (op/ned fra 1.00)</label>

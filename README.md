@@ -17,6 +17,10 @@ Hver grafik i rundown har en **▶**-knap. Den viser grafikken med det samme ude
 
 Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3` for 3 minutter. Nederst i programmet står scenens timer, en fremdriftslinje og den samlede showtid i forhold til den planlagte. Timeren starter, når flowet går videre til en ny scene med TAKE eller NÆSTE. Den fortsætter efter OUT, så I kan blive ved med at snakke om emnet, og åbn/luk-knappen nulstiller den ikke. Med 30 sekunder tilbage bliver den orange, og når tiden er overskredet, blinker en rød advarsel på **Værtsskærmen** med, hvor meget I er over. **⟲** starter timeren forfra, og **■** stopper den.
 
+## Spiller i én serie
+
+Grafiktypen **Spiller i én serie** viser én spillers præstation i en bestemt bo3 fra slutspillet, fx ETYYY mod XI. Vælg serien, så hentes alle spillere fra den med deres rating, og vælg så spilleren. Kortet viser serien samlet med rating, K-D, ADR, KAST, HS% og swing, maps-resultat, multi-kills og clutches samt placering blandt de 10 spillere i serien. Sæt flueben ved **Vis også stats for hvert map** for at få dem map for map. Med de almindelige sektioner fra Spillerfokus kan I lægge playoff, grundspil eller Ligaen + Playoffs ved siden af til sammenligning. Tallene er vægtet med runder præcis som på PowerStats' kampside.
+
 ## Sponsorer
 
 Grafiktypen **Sponsorer** er en vandret bar nederst på skærmen med "Tak til vores sponsorer" og jeres logoer på række. I formularen uploader du bare logoerne, gerne flere på én gang, og kan flytte dem med ← →. Teksten kan ændres i felterne til titel og lille tekst. Logoerne står som standard på hvide felter, men det kan slås fra.

@@ -11,7 +11,7 @@
 
   const S = {
     config: {}, players: [], league: [], seasonPlayers: [], standings: [], overview: null, photos: {}, psPhotos: {}, items: [],
-    formPlayers: [], formStats: [], formTeams: [], formHosts: [], formSponsors: [],
+    formPlayers: [], formStats: [], formTeams: [], formHosts: [], formSponsors: [], seriesList: null, seriesCache: {},
     selected: 0, liveCueId: null, editingId: null,
   };
 
@@ -93,6 +93,7 @@
       .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Liga+Playoff" }[k])).join(" + ") + (it.showForm ? " + Form" : "");
     if (item.type === "lower") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + src;
     else if (item.type === "form") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + ` · ${PS.SOURCES[item.source || "playoff"]}${item.lastN ? ` · seneste ${item.lastN}` : ""}`;
+    else if (item.type === "series") sub = item.seriesData ? `${item.seriesData.player.name} · ${item.seriesData.label}` + (item.sections && item.sections.length ? " + " + secTxt(item) : "") : "Vælg serie";
     else if (item.type === "player") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + " · " + secTxt(item);
     else if (item.type === "mvp") {
       const g = S.players.length ? resolve(item) : null;
@@ -692,7 +693,7 @@
     applyStyle(st);
   }
   function syncPhotoPos(it) {
-    const isCard = it && (it.type === "mvp" || it.type === "player");
+    const isCard = it && ["mvp", "player", "series"].includes(it.type);
     $("#photoPos").hidden = !isCard;
     if (!isCard && photoMode) togglePhotoMode(false);
     const st = (it && it.style) || {};
@@ -830,6 +831,7 @@
     if (t === "hosts" && !S.formHosts.length) S.formHosts = [{}, {}];
     if (t === "hosts") renderHostRows();
     if (t === "sponsors") renderSponsorRows();
+    if (t === "series") loadSeriesList();
     if (t === "prediction" && !F.predList.value.trim()) F.predList.value = PS.PREDICTION_DEFAULT.join("\n");
     if (t === "prediction" && !F.actualList.value.trim()) F.actualList.value = ACTUAL_DEFAULT.join("\n");
     $("#statHint").textContent = t === "lower" ? "(vælg op til 4)" : "(vælg op til 8)";
@@ -968,6 +970,30 @@
     renderSponsorRows();
   });
 
+  // ---------- serie (bo3) fra slutspillet
+  async function loadSeriesList() {
+    if (!S.seriesList) {
+      try { S.seriesList = (await api("/api/series/list")).series || []; }
+      catch (e) { S.seriesList = null; F.seriesId.innerHTML = `<option value="">Kunne ikke hente serier</option>`; return; }
+    }
+    const cur = F.seriesId.value;
+    F.seriesId.innerHTML = `<option value="">– vælg serie –</option>` + S.seriesList.map((x) => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join("");
+    if (cur) F.seriesId.value = cur;
+  }
+  async function loadSeries(id, pick) {
+    const sel = F.seriesPlayer;
+    if (!id) { sel.innerHTML = `<option value="">– vælg serie først –</option>`; return; }
+    sel.innerHTML = `<option value="">Henter…</option>`;
+    try {
+      const sd = S.seriesCache[id] || (S.seriesCache[id] = await api("/api/series?id=" + encodeURIComponent(id)));
+      const grp = (team) => `<optgroup label="${esc(team)}">` + sd.players.filter((p) => p.team === team)
+        .map((p) => `<option value="${esc(p.steamId)}">${esc(p.name)} · ${PS.fmt ? PS.fmt(p.total.rating, "dec2") : p.total.rating.toFixed(2)} rating</option>`).join("") + "</optgroup>";
+      sel.innerHTML = `<option value="">– vælg spiller –</option>` + grp(sd.team1) + grp(sd.team2);
+      if (pick) sel.value = pick;
+    } catch (e) { sel.innerHTML = `<option value="">Kunne ikke hente serien</option>`; toast("Serien kunne ikke hentes: " + e.message, true); }
+  }
+  F.seriesId.addEventListener("change", () => loadSeries(F.seriesId.value));
+
   function readForm() {
     const old = S.editingId ? S.items.find((x) => x.id === S.editingId) : null;
     const t = F.type.value;
@@ -992,15 +1018,27 @@
       if (!F.steamId.value) return { error: "Vælg en spiller" };
       if (Number(F.lastN.value) > 0) it.lastN = Number(F.lastN.value);
     }
-    if (t === "mvp" || t === "player") {
+    if (t === "series") {
+      const sd = S.seriesCache[F.seriesId.value];
+      const pl = sd && sd.players.find((p) => p.steamId === F.seriesPlayer.value);
+      if (!pl) return { error: "Vælg en serie og en spiller" };
+      const meta = (S.seriesList || []).find((x) => x.id === F.seriesId.value) || {};
+      it.matchId = sd.matchId; it.steamId = pl.steamId;
+      it.seriesData = { stage: meta.stage || "", label: meta.label || `${sd.team1} ${sd.score1}-${sd.score2} ${sd.team2}`,
+        team1: sd.team1, team2: sd.team2, score1: sd.score1, score2: sd.score2,
+        rank: sd.players.indexOf(pl) + 1, count: sd.players.length,
+        player: { steamId: pl.steamId, name: pl.name, team: pl.team, total: pl.total, maps: pl.maps } };
+      if (F.showMaps.checked) it.showMaps = true;
+    }
+    if (t === "mvp" || t === "player" || t === "series") {
       delete it.source;
       it.sections = [F.secPlayoff.checked && "playoff", F.secLeague.checked && "league", F.secSeason.checked && "season"].filter(Boolean);
-      if (!it.sections.length) return { error: "Vælg mindst én sektion" };
+      if (!it.sections.length && t !== "series") return { error: "Vælg mindst én sektion" };
       if (F.showCompare.checked) it.showCompare = true;
       if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
     }
-    if (["mvp", "player", "form"].includes(t)) {
+    if (["mvp", "player", "form", "series"].includes(t)) {
       if (F.formBars.checked) it.formBars = true;
       if (!F.formNote.checked) it.formNote = false;
     }
@@ -1074,6 +1112,11 @@
     F.rankBy.value = it.rankBy || "auto";
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
     F.lastN.value = String(it.lastN || 0);
+    F.showMaps.checked = !!it.showMaps;
+    if (it.type === "series") {
+      if (!(it.sections && it.sections.length)) { F.secPlayoff.checked = F.secLeague.checked = F.secSeason.checked = false; }
+      loadSeriesList().then(() => { F.seriesId.value = it.matchId || ""; return loadSeries(it.matchId, it.steamId); });
+    }
     F.formBars.checked = !!it.formBars; F.formNote.checked = it.formNote !== false;
     F.predList.value = (it.predicted || PS.PREDICTION_DEFAULT).join("\n");
     F.actualList.value = (it.actual || ACTUAL_DEFAULT).join("\n");
