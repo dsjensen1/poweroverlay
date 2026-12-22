@@ -25,6 +25,12 @@ Grafiktypen **Spiller i én serie** viser én spillers præstation i en bestemt 
 
 Grafiktypen **Sponsorer** er en vandret bar nederst på skærmen med "Tak til vores sponsorer" og jeres logoer på række. I formularen uploader du bare logoerne, gerne flere på én gang, og kan flytte dem med ← →. Teksten kan ændres i felterne til titel og lille tekst. Logoerne står som standard på hvide felter, men det kan slås fra.
 
+## Data og sæsoner
+
+Programmet henter selv nye tal fra PowerStats **hvert 20. minut**: spillere, ligaen, stilling, bracket og serier. Det sker i baggrunden, og en grafik, der er live, bliver ikke ændret midt i. De nye tal bruges ved næste TAKE. Intervallet kan ændres eller slås fra under **Indstillinger → PowerStats API**, og der står, hvornår der sidst og næste gang hentes. Er der gemt en API-nøgle, sendes den med til PowerStats. Nøglen gemmes kun lokalt i config.json.
+
+Øverst i programmet vælger du **Sæson**. Skifter du, hentes data for den sæson, stadig kun fra Ligaen og Ligaen Playoffs. På spillerkort, MVP og "spiller i en serie" vises spillerens **alder**, hvis den står på hans PowerStats-profil. Det kan slås fra for hver grafik.
+
 ## Værtsskærm
 
 Når programmet starter, åbner det et ekstra vindue, **Værtsskærmen**. Det viser den grafik, der er på, i fuld skærm, så værterne kan læse den uden at knibe øjnene sammen. Nederst står ON AIR/KLAR, titlen på grafikken, hvad der kommer **næste gang** og klokken. Når en grafik tages **OUT**, forsvinder den fra streamen, men bliver stående på værtsskærmen. Den er dæmpet og markeret med "OUT – ikke på stream", så I stadig kan tale ud fra den. Den forsvinder først, når næste grafik kommer på. Træk vinduet over på værternes skærm, og dobbeltklik for fuld skærm. Knappen **🖥 Værtsskærm** øverst åbner det igen, og under Indstillinger kan du slå den automatiske åbning fra. Adressen er `http://localhost:8787/monitor`. OBS-overlayet påvirkes ikke.

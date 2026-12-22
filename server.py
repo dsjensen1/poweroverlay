@@ -29,7 +29,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "PowerOverlay"
-VERSION = "3.23.0"
+VERSION = "3.25.0"
 WINDOW_TITLE = "PowerOverlay – Munk & Dani"
 
 # --------------------------------------------------------------------------- stier
@@ -135,6 +135,7 @@ DEFAULT_CONFIG = {
     "updateRepo": "",
     "updateToken": "",
     "cacheSeconds": 60,
+    "refreshMinutes": 20,
     "accentColor": "#ff6a2b",
     "mvpColor": "#f5c542",
     "eventTitle": "POWER Ligaen Playoff",
@@ -186,10 +187,14 @@ _cache_lock = threading.Lock()
 
 
 def http_get(url, headers=None, timeout=15):
+    extra = {}
+    # API-nøglen (gemt lokalt i config.json) sendes med til PowerStats' API
+    if CONFIG.get("apiKey") and url.startswith("https://api.powerstats.dk/"):
+        extra["X-API-Key"] = CONFIG["apiKey"]
     req = urllib.request.Request(url, headers={
         "User-Agent": f"{APP_NAME}/{VERSION} (OBS overlay)",
         "Accept": "application/json, */*",
-        **(headers or {}),
+        **extra, **(headers or {}),
     })
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.headers.get("Content-Type", ""), r.read()
@@ -264,6 +269,7 @@ def _league_row(stat, team):
     return {
         "steamId": str(stat.get("steamID") or acc.get("steamID")),
         "name": acc.get("playerName") or stat.get("playerName") or "?",
+        "age": str(acc.get("age") or "").strip(),
         "team": team,
         "maps": stat.get("gamesPlayed") or 0,
         "rounds": stat.get("roundsPlayed") or 0,
@@ -485,6 +491,58 @@ def fetch_series(match_id, force=False):
     return {"matchId": match_id, "team1": t1, "team2": t2, "score1": w1, "score2": w2, "maps": maps,
             "date": games[0].get("match_time"),
             "players": sorted(players.values(), key=lambda p: -p["total"]["rating"])}
+
+
+# --------------------------------------------------------------------------- automatisk opdatering
+
+AUTO = {"last": 0.0, "next": 0.0, "ok": None, "error": "", "running": False}
+
+
+def refresh_all_data():
+    """Henter alle PowerStats-data på ny (spillere, ligaen, stilling, slutspil og serier)."""
+    if AUTO["running"]:
+        return
+    AUTO["running"] = True
+    try:
+        season = int(CONFIG["season"])
+        cached_json(f"playoff_{season}_players", f"{INTERNAL_BASE}/Playoff/{season}/players", force=True)
+        cached_json(f"playoff_{season}_overview", f"{INTERNAL_BASE}/Playoff/{season}/overview", force=True)
+        fetch_league_players(season, force=True)
+        fetch_standings(season, force=True)
+        for s_ in fetch_series_list(season):
+            try:
+                fetch_series(s_["id"], force=True)
+            except Exception:  # noqa: BLE001
+                pass
+        AUTO.update(last=time.time(), ok=True, error="")
+        print("[data] Automatisk opdatering gennemført")
+    except Exception as e:  # noqa: BLE001
+        AUTO.update(ok=False, error=str(e))
+        print(f"[data] Automatisk opdatering fejlede: {e}")
+    finally:
+        AUTO["running"] = False
+        BUS.broadcast("data", auto_status())
+
+
+def auto_status():
+    return {"last": AUTO["last"], "next": AUTO["next"], "ok": AUTO["ok"], "error": AUTO["error"],
+            "minutes": int(CONFIG.get("refreshMinutes") or 0)}
+
+
+def auto_refresh_loop():
+    while True:
+        mins = int(CONFIG.get("refreshMinutes") or 0)
+        if mins <= 0 or MOCK:
+            AUTO["next"] = 0
+            time.sleep(30)
+            continue
+        if not AUTO["next"]:
+            AUTO["next"] = time.time() + mins * 60
+        if time.time() >= AUTO["next"]:
+            refresh_all_data()
+            AUTO["next"] = time.time() + int(CONFIG.get("refreshMinutes") or 20) * 60
+            BUS.broadcast("data", auto_status())
+        time.sleep(15)
 
 
 def placeholder_hashes():
@@ -793,6 +851,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Ukendt kommando"}, 400)
             if path == "/api/config":
                 return self.send_json(public_config())
+            if path == "/api/data/status":
+                return self.send_json(auto_status())
+            if path == "/api/data/refresh":
+                threading.Thread(target=refresh_all_data, daemon=True).start()
+                return self.send_json({"ok": True})
             if path == "/api/playoff/players":
                 season = int(qs.get("season", [CONFIG["season"]])[0])
                 data, ts, src = cached_json(f"playoff_{season}_players",
@@ -976,10 +1039,18 @@ class Handler(BaseHTTPRequestHandler):
                 BUS.broadcast("config", {})
                 return self.send_json({"ok": True, "assets": asset_versions()})
             if path == "/api/config":
+                if "season" in body:
+                    try:
+                        body["season"] = max(1, int(body["season"]))
+                        AUTO["next"] = 0
+                    except (TypeError, ValueError):
+                        body.pop("season")
                 for k in ("minMaps", "leagueMinMaps", "defaultSource", "accentColor", "mvpColor", "eventTitle", "season", "cacheSeconds",
-                          "showLogo", "defaultScale", "socialIconsWhite", "monitorAutoOpen"):
+                          "showLogo", "defaultScale", "socialIconsWhite", "monitorAutoOpen", "refreshMinutes"):
                     if k in body:
                         CONFIG[k] = body[k]
+                if "refreshMinutes" in body:
+                    AUTO["next"] = 0
                 if isinstance(body.get("hotkeys"), dict):
                     CONFIG["hotkeys"] = {k: str(body["hotkeys"].get(k) or "") for k in ("next", "prev", "take", "out")}
                 if body.get("apiKey"):
@@ -1214,6 +1285,7 @@ def main():
         return
 
     WINDOWS["base"] = base
+    threading.Thread(target=auto_refresh_loop, daemon=True).start()
     srv = Server((host, port), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     refresh_hotkeys()

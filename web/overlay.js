@@ -201,7 +201,7 @@
         ${header(g)}
         <div class="card-body">
           <span class="mask"><span class="pname a-head">${esc(p.name)}</span></span>
-          <div class="pteam a-row">${p.logoSrc ? `<img src="${esc(p.logoSrc)}" alt="" onerror="this.remove()">` : ""}<span>${esc(p.team)}</span><span class="rk">${esc(g.rankText || "")}</span></div>
+          <div class="pteam a-row">${p.logoSrc ? `<img src="${esc(p.logoSrc)}" alt="" onerror="this.remove()">` : ""}<span>${esc(p.team)}</span>${g.age && /^\d{1,2}$/.test(g.age) ? `<span class="age">${esc(g.age)} år</span>` : ""}<span class="rk">${esc(g.rankText || "")}</span></div>
           ${(g.sections || []).map((sec) => `
             <div class="sec sec-${sec.key}">
               <div class="sec-head a-row"><b>${esc(sec.title)}</b><span>${esc(sec.sub)}</span></div>

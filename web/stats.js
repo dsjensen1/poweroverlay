@@ -28,6 +28,7 @@
       source: source || "playoff",
       steamId: String(p.steamId),
       name: p.name,
+      age: p.age ? String(p.age) : "",
       team: team.name || "",
       teamId: team.teamId || "",
       logo: team.logo || "",
@@ -340,13 +341,15 @@
         }));
         sections.push(...formSec);
         const pp = data.playoff, lp = data.league;
+        // alder fra spillerens PowerStats-profil (kun hvis den står der)
+        const age = item.showAge === false ? "" : ((lp && lp.age) || (pp && pp.age) || (data.season && data.season.age) || p.age || "");
         const cmpOk = item.showCompare && pp && lp && pp.rating != null && lp.rating != null;
         const srcWord = { playoff: "Ligaen Playoffs", league: "Grundspillet", season: "Ligaen + Playoffs" }[first];
         return {
           layout: "card", tone: mvp ? "mvp" : "focus", kicker: sd ? `${ctx.eventTitle || "POWER Ligaen"} · ${sd.stage || "Slutspil"}` : `${ctx.eventTitle || "POWER Ligaen"} · Sæson ${ctx.season}`,
           title: item.title || (sd ? `${p.name} mod ${p.team === sd.team1 ? sd.team2 : sd.team1}` : mvp ? "Turneringens MVP" : "Spillerfokus"),
           subtitle: item.subtitle || "",
-          player: p,
+          player: p, age,
           rankText: item.rankBy === "none" ? "" : sd ? (sd.rank ? `#${sd.rank} af ${sd.count} på rating i serien` : "")
             : rank > 0 ? `#${rank} af ${pool.length} på rating · ${srcWord}` : "",
           champion: mvp && champion && p.team === champion,

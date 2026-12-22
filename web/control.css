@@ -256,3 +256,6 @@ textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 
 .sp-acts { display: flex; background: var(--bg); }
 .sp-acts button { flex: 1; border: 0; background: transparent; color: inherit; padding: 3px 0; cursor: pointer; }
 .sp-acts button:disabled { opacity: .3; cursor: default; }
+
+.season-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-right: 8px; }
+.season-pick select { width: auto; padding: 4px 8px; font-weight: 700; }

@@ -16,6 +16,8 @@
       <button id="btnUpdate" class="primary sm">Opdatér nu</button>
       <button id="btnUpdateManual" class="ghost sm" hidden title="Åbn release-siden og hent installationsprogrammet selv">Hent manuelt</button>
     </div>
+    <label class="season-pick" title="Vælg hvilken sæson programmet bruger">Sæson
+      <select id="seasonSel"></select></label>
     <button id="btnMonitor" class="ghost sm" title="Åbn et vindue til værterne, der viser grafikkerne i fuld skærm">🖥 Værtsskærm</button>
     <div id="onair" class="onair off"><i></i><span>KLAR</span></div>
   </div>
@@ -167,6 +169,7 @@
               <label><input type="checkbox" name="secLeague" checked> Grundspil stats (Ligaen)</label>
               <label><input type="checkbox" name="secSeason"> Ligaen + Playoffs (samlet)</label>
               <label><input type="checkbox" name="showCompare"> Søjler: playoff mod grundspil</label>
+              <label><input type="checkbox" name="showAge" checked> Vis spillerens alder (hvis den står på PowerStats)</label>
               <label><input type="checkbox" name="showForm"> Form og stabilitet (dårlig / normal / god dag) fra
                 <select name="formSource" style="width:auto;padding:3px 6px;margin-left:4px"><option value="playoff">Ligaen Playoffs</option><option value="league">Grundspillet</option><option value="season">Ligaen + Playoffs</option></select></label>
             </div>
@@ -347,6 +350,9 @@
 
         <h3>PowerStats API</h3>
         <label>API-nøgle <input name="apiKey" type="password" placeholder="Uændret" autocomplete="off"></label>
+        <label>Hent nye data automatisk hvert <span class="hint">(minutter · 0 = slået fra)</span>
+          <input name="refreshMinutes" type="number" min="0" max="240" step="1"></label>
+        <p class="hint" id="autoInfo"></p>
         <button class="primary" type="submit">Gem indstillinger</button>
       </form>
 

@@ -1035,6 +1035,7 @@
       it.sections = [F.secPlayoff.checked && "playoff", F.secLeague.checked && "league", F.secSeason.checked && "season"].filter(Boolean);
       if (!it.sections.length && t !== "series") return { error: "Vælg mindst én sektion" };
       if (F.showCompare.checked) it.showCompare = true;
+      if (!F.showAge.checked) it.showAge = false;
       if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
     }
@@ -1109,6 +1110,7 @@
     const secs = it.sections && it.sections.length ? it.sections : ["playoff", "league"];
     F.secPlayoff.checked = secs.includes("playoff"); F.secLeague.checked = secs.includes("league"); F.secSeason.checked = secs.includes("season");
     F.showCompare.checked = !!it.showCompare;
+    F.showAge.checked = it.showAge !== false;
     F.rankBy.value = it.rankBy || "auto";
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
     F.lastN.value = String(it.lastN || 0);
@@ -1233,6 +1235,7 @@
     $("#verText").textContent = `Du kører version ${c.version}${c.frozen ? "" : " (kildekode)"}`;
     $("#verChip").textContent = "v" + c.version;
     $("#verChip").title = `Du kører PowerOverlay ${c.version}`;
+    f.refreshMinutes.value = c.refreshMinutes ?? 20;
     f.apiKey.placeholder = c.hasApiKey ? "Gemt – skriv ny for at skifte" : "Ikke sat (playoff-tal virker uden)";
     $("#thShow").src = assetUrl("show-logo");
     $("#thTrophy").src = (c.assets || {}).trophy ? assetUrl("trophy") : "/static/img/trophy-preview.svg";
@@ -1270,6 +1273,7 @@
       hotkeys: { next: f.hk_next.value, prev: f.hk_prev.value, take: f.hk_take.value, out: f.hk_out.value },
     };
     if (f.apiKey.value.trim()) body.apiKey = f.apiKey.value.trim();
+    body.refreshMinutes = Math.max(0, Number(f.refreshMinutes.value) || 0);
     body.updateRepo = f.updateRepo.value.trim();
     if (f.updateToken.value.trim()) body.updateToken = f.updateToken.value.trim();
     try {
@@ -1321,7 +1325,7 @@
 
   async function reloadConfig() {
     S.config = await api("/api/config");
-    fillSettings(); renderRundown(); refreshEditor();
+    fillSettings(); fillSeasons(); renderRundown(); refreshEditor();
     await frame()?.__reloadConfig?.();
     showPreview(curItem());
   }
@@ -1504,6 +1508,7 @@
     es.addEventListener("rundown", () => reloadRundown());
     es.addEventListener("config", () => reloadConfig());
     es.addEventListener("update", (ev) => onUpdate(JSON.parse(ev.data)));
+    es.addEventListener("data", (ev) => onAutoData(JSON.parse(ev.data)));
     es.onerror = () => { es.close(); setTimeout(connect, 2000); };
   }
 
@@ -1575,4 +1580,41 @@
   setInterval(renderSegBar, 500);
   $("#bSegReset").onclick = () => { if (S.segment) api("/api/segment", { segment: { ...S.segment, startedAt: 0 } }); };
   $("#bSegStop").onclick = () => api("/api/segment", { segment: null });
+  // ---------- automatisk dataopdatering (serveren henter nye data fra PowerStats hvert N. minut)
+  let autoLast = 0;
+  const hhmm = (t) => new Date(t * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+  function renderAutoInfo(st) {
+    const el = $("#autoInfo"); if (!el || !st) return;
+    if (!st.minutes) { el.textContent = "Automatisk opdatering er slået fra."; return; }
+    el.textContent = (st.last ? `Sidst opdateret ${hhmm(st.last)}` : "Ikke opdateret automatisk endnu")
+      + (st.next ? ` · næste gang ca. ${hhmm(st.next)}` : "") + (st.ok === false ? ` · FEJL: ${st.error}` : "");
+  }
+  async function onAutoData(st) {
+    renderAutoInfo(st);
+    if (!st.last || st.last === autoLast) return;
+    autoLast = st.last;
+    if (st.ok === false) return toast("Automatisk opdatering fejlede – bruger seneste data", true);
+    // nye tal hentes ind i programmet; en grafik der er live, ændres ikke midt i – næste TAKE bruger de nye tal
+    await loadData(false); fillSelects(); renderRundown(); renderPlayers(); showPreview(curItem());
+    toast("Nye data fra PowerStats hentet " + hhmm(st.last));
+  }
+  api("/api/data/status").then((st) => { autoLast = st.last; renderAutoInfo(st); }).catch(() => {});
+  setInterval(() => api("/api/data/status").then(renderAutoInfo).catch(() => {}), 60000);
+  // ---------- vælg sæson
+  function fillSeasons() {
+    const cur = Number(S.config.season) || 33, top = Math.max(cur, 33);
+    $("#seasonSel").innerHTML = Array.from({ length: top - 19 }, (_, i) => top - i)
+      .map((n) => `<option value="${n}" ${n === cur ? "selected" : ""}>${n}</option>`).join("");
+  }
+  $("#seasonSel").addEventListener("change", async (e) => {
+    const n = Number(e.target.value);
+    try {
+      await api("/api/config", { season: n });
+      S.config.season = n; S.seriesList = null; S.seriesCache = {};
+      toast(`Skifter til sæson ${n} – henter data…`);
+      await loadData(true); fillSelects(); renderRundown(); renderPlayers(); showPreview(curItem());
+      if (!S.players.length && !S.league.length) toast(`PowerStats har ingen Ligaen-data for sæson ${n}`, true);
+    } catch (err) { toast("Kunne ikke skifte sæson: " + err.message, true); }
+  });
+  setTimeout(fillSeasons, 800);
 })();
