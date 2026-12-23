@@ -994,6 +994,17 @@
   }
   F.seriesId.addEventListener("change", () => loadSeries(F.seriesId.value));
 
+  // ---------- vælg bokse til og fra (spillerkort)
+  const TILE_LABELS = ["RATING 3.0", "K-D", "ADR", "KAST", "HS%", "SWING", "DÅRLIG DAG", "NORMAL DAG", "GOD DAG",
+    "RATING", "MAPS VUNDET", "MOD RESTEN", "FORSKEL", "BEDSTE MAP", "DÅRLIGSTE MAP"];
+  const TILE_NAMES = { "RATING": "Rating (mod hold)" };
+  function renderTileChecks(hidden) {
+    const h = new Set(hidden || []);
+    $("#tileChecks").innerHTML = TILE_LABELS.map((l) =>
+      `<label><input type="checkbox" value="${esc(l)}" ${h.has(l) ? "" : "checked"}> ${esc(TILE_NAMES[l] || l.charAt(0) + l.slice(1).toLowerCase())}</label>`).join("");
+  }
+  renderTileChecks([]);
+
   function readForm() {
     const old = S.editingId ? S.items.find((x) => x.id === S.editingId) : null;
     const t = F.type.value;
@@ -1037,6 +1048,8 @@
       if (F.showCompare.checked) it.showCompare = true;
       if (!F.showAge.checked) it.showAge = false;
       ["vsPlayoff", "vsNonPlayoff", "vsTop", "vsBottom"].forEach((k) => { if (F[k].checked) it[k] = true; });
+      const hide = [...document.querySelectorAll("#tileChecks input")].filter((x) => !x.checked).map((x) => x.value);
+      if (hide.length) it.hideTiles = hide;
       if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
     }
@@ -1095,7 +1108,7 @@
     form.reset();
     S.formPlayers = []; S.formStats = []; S.formTeams = [];
     S.formHosts = [{}, {}]; renderHostRows();
-    S.formSponsors = []; renderSponsorRows();
+    S.formSponsors = []; renderSponsorRows(); renderTileChecks([]);
     renderChips(); syncFormType();
     $("#btnSaveItem").textContent = "Tilføj til rundown";
     $("#addSummary").textContent = "+ Tilføj grafik";
@@ -1113,6 +1126,7 @@
     F.showCompare.checked = !!it.showCompare;
     F.showAge.checked = it.showAge !== false;
     ["vsPlayoff", "vsNonPlayoff", "vsTop", "vsBottom"].forEach((k) => (F[k].checked = !!it[k]));
+    renderTileChecks(it.hideTiles || []);
     F.rankBy.value = it.rankBy || "auto";
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
     F.lastN.value = String(it.lastN || 0);

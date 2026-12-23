@@ -577,3 +577,5 @@ html.monitor body.time-over { box-shadow: inset 0 0 0 10px #ff3344; }
 body.parked #monOut { display: block; }
 
 .pteam .age { margin-left: 18px; padding-left: 18px; border-left: 2px solid var(--line); color: var(--muted); font-weight: 600; }
+
+.tiles.fewer { grid-template-columns: repeat(var(--tn), minmax(0, 1fr)); }

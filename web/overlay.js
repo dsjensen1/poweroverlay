@@ -205,7 +205,7 @@
           ${(g.sections || []).map((sec) => `
             <div class="sec sec-${sec.key}">
               <div class="sec-head a-row"><b>${esc(sec.title)}</b><span>${esc(sec.sub)}</span></div>
-              <div class="tiles ${sec.three ? "three" : ""}">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""} ${t.tone ? "t-" + t.tone : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}
+              <div class="tiles ${sec.three ? "three" : ""} ${sec.tiles.length !== 6 && !sec.three ? "fewer" : ""}" style="--tn:${sec.tiles.length}">${sec.tiles.map((t) => `<div class="tile a-row ${t.big ? "big" : ""} ${t.tone ? "t-" + t.tone : ""}"><div class="l">${esc(t.label)}</div><div class="v count">${esc(t.value)}</div></div>`).join("")}
                 ${sec.bars ? `<div class="mini a-row">${miniBars(sec.bars)}</div>` : ""}</div>
               ${sec.note ? `<div class="secnote a-row">${esc(sec.note)}</div>` : ""}
             </div>`).join("")}

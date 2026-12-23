@@ -21,6 +21,10 @@ Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3
 
 Til Spillerfokus kan I vælge fire afsnit: **mod playoff-hold**, **mod hold uden for playoffs**, **mod hold med mindst 50 % sejre** og **mod hold under 50 % sejre**. Hvert afsnit viser rating (snit pr. map), vundne maps, rating mod resten, forskellen samt bedste og dårligste map. Der bruges udelukkende kampe fra grundspillet i Powerligaen.
 
+## Vælg bokse til og fra
+
+På Spillerfokus, MVP og "spiller i en serie" kan hver boks vælges til og fra under **Bokse der vises**, fx HS% eller swing. De resterende bokse fylder rækken ud, og et afsnit uden bokse forsvinder helt.
+
 ## Spiller i én serie
 
 Grafiktypen **Spiller i én serie** viser én spillers præstation i en bestemt bo3 fra slutspillet, fx ETYYY mod XI. Vælg serien, så hentes alle spillere fra den med deres rating, og vælg så spilleren. Kortet viser serien samlet med rating, K-D, ADR, KAST, HS% og swing, maps-resultat, multi-kills og clutches samt placering blandt de 10 spillere i serien. Sæt flueben ved **Vis også stats for hvert map** for at få dem map for map. Med de almindelige sektioner fra Spillerfokus kan I lægge playoff, grundspil eller Ligaen + Playoffs ved siden af til sammenligning. Tallene er vægtet med runder præcis som på PowerStats' kampside.

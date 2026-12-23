@@ -376,6 +376,15 @@
           add(item.vsTop, "Mod hold med min. 50 % sejre", isTop);
           add(item.vsBottom, "Mod hold under 50 % sejre", (t) => !isTop(t));
         }
+        // bokse, der er valgt fra i grafikken, fjernes (et afsnit uden bokse forsvinder helt)
+        if (Array.isArray(item.hideTiles) && item.hideTiles.length) {
+          const hide = new Set(item.hideTiles);
+          for (let i = sections.length - 1; i >= 0; i--) {
+            if (!sections[i].tiles) continue;
+            sections[i].tiles = sections[i].tiles.filter((t) => !hide.has(t.label));
+            if (!sections[i].tiles.length) sections.splice(i, 1);
+          }
+        }
         const pp = data.playoff, lp = data.league;
         // alder fra spillerens PowerStats-profil (kun hvis den står der)
         const age = item.showAge === false ? "" : ((lp && lp.age) || (pp && pp.age) || (data.season && data.season.age) || p.age || "");
