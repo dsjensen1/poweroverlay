@@ -90,7 +90,7 @@
     const pl = item.steamId ? PS.allPlayers(ctx()).find((p) => p.steamId === item.steamId) : null;
     let sub = "";
     const secTxt = (it) => (it.sections && it.sections.length ? it.sections : ["playoff", "league"])
-      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Liga+Playoff" }[k])).join(" + ") + (it.showForm ? " + Form" : "") + (it.vsPlayoff ? " + mod playoff-hold" : "") + (it.vsTop ? " + mod top-hold" : "");
+      .map((k) => ({ playoff: "Playoff", league: "Grundspil", season: "Liga+Playoff" }[k])).join(" + ") + (it.showForm ? " + Form" : "") + (it.vsPlayoff || it.vsNonPlayoff || it.vsTop || it.vsBottom ? " + mod hold" : "");
     if (item.type === "lower") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + src;
     else if (item.type === "form") sub = (pl ? `${pl.name} · ${pl.team}` : "Vælg spiller") + ` · ${PS.SOURCES[item.source || "playoff"]}${item.lastN ? ` · seneste ${item.lastN}` : ""}`;
     else if (item.type === "series") sub = item.seriesData ? `${item.seriesData.player.name} · ${item.seriesData.label}` + (item.sections && item.sections.length ? " + " + secTxt(item) : "") : "Vælg serie";
@@ -1033,12 +1033,10 @@
     if (t === "mvp" || t === "player" || t === "series") {
       delete it.source;
       it.sections = [F.secPlayoff.checked && "playoff", F.secLeague.checked && "league", F.secSeason.checked && "season"].filter(Boolean);
-      if (!it.sections.length && t !== "series" && !F.vsPlayoff.checked && !F.vsTop.checked) return { error: "Vælg mindst én sektion" };
+      if (!it.sections.length && t !== "series" && !["vsPlayoff", "vsNonPlayoff", "vsTop", "vsBottom"].some((k) => F[k].checked)) return { error: "Vælg mindst én sektion" };
       if (F.showCompare.checked) it.showCompare = true;
       if (!F.showAge.checked) it.showAge = false;
-      if (F.vsPlayoff.checked) it.vsPlayoff = true;
-      if (F.vsTop.checked) it.vsTop = true;
-      if ((it.vsPlayoff || it.vsTop) && F.oppSource.value !== "league") it.oppSource = F.oppSource.value;
+      ["vsPlayoff", "vsNonPlayoff", "vsTop", "vsBottom"].forEach((k) => { if (F[k].checked) it[k] = true; });
       if (F.showForm.checked) { it.showForm = true; it.formSource = F.formSource.value; }
       if (F.rankBy.value !== "auto") it.rankBy = F.rankBy.value;
     }
@@ -1114,7 +1112,7 @@
     F.secPlayoff.checked = secs.includes("playoff"); F.secLeague.checked = secs.includes("league"); F.secSeason.checked = secs.includes("season");
     F.showCompare.checked = !!it.showCompare;
     F.showAge.checked = it.showAge !== false;
-    F.vsPlayoff.checked = !!it.vsPlayoff; F.vsTop.checked = !!it.vsTop; F.oppSource.value = it.oppSource || "league";
+    ["vsPlayoff", "vsNonPlayoff", "vsTop", "vsBottom"].forEach((k) => (F[k].checked = !!it[k]));
     F.rankBy.value = it.rankBy || "auto";
     F.showForm.checked = !!it.showForm; F.formSource.value = it.formSource || "playoff";
     F.lastN.value = String(it.lastN || 0);

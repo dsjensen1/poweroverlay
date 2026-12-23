@@ -274,7 +274,8 @@
         const sd = item.type === "series" ? item.seriesData : null;
         if (item.type === "series" && !(sd && sd.player)) return null;
         // sektioner på kortet: playoff, grundspil og/eller Ligaen + Playoffs
-        let secs = Array.isArray(item.sections) && (item.sections.length || sd) ? item.sections.slice() : ["playoff", "league"];
+        const anyVs = item.vsPlayoff || item.vsNonPlayoff || item.vsTop || item.vsBottom;
+        let secs = Array.isArray(item.sections) && (item.sections.length || sd || anyVs) ? item.sections.slice() : ["playoff", "league"];
         const id = item.steamId || (sd && sd.player.steamId) || null;
         let p = null;
         if (id) p = findPlayer(id, secs[0], ctx) || findPlayer(id, "playoff", ctx) || findPlayer(id, "league", ctx);
@@ -286,9 +287,9 @@
         if (!p) return null;
         const data = { playoff: findPlayer(p.steamId, "playoff", ctx), league: findPlayer(p.steamId, "league", ctx), season: findPlayer(p.steamId, "season", ctx) };
         secs = secs.filter((k) => data[k]);
-        if (!secs.length && !sd) secs = ["playoff", "league", "season"].filter((k) => data[k]).slice(0, 1);
+        if (!secs.length && !sd && !anyVs) secs = ["playoff", "league", "season"].filter((k) => data[k]).slice(0, 1);
         // placeringen i headeren kan vælges uafhængigt af sektionerne
-        const first = item.rankBy && !["auto", "none"].includes(item.rankBy) ? item.rankBy : secs[0];
+        const first = item.rankBy && !["auto", "none"].includes(item.rankBy) ? item.rankBy : secs[0] || "league";
         const pool = eligible(poolFor(first, ctx), minMapsFor(first, item, ctx));
         const rank = pool.slice().sort(by("rating", "desc")).findIndex((x) => x.steamId === p.steamId) + 1;
         const TITLES = { playoff: "Playoff stats", league: "Grundspil stats", season: "Ligaen + Playoffs stats" };
@@ -341,8 +342,9 @@
         }));
         sections.push(...formSec);
         // præstation mod stærke modstandere (ud fra rating pr. map og hvem modstanderen var)
-        const oppSrc = item.oppSource || "league";
-        const od = (item.vsPlayoff || item.vsTop) ? findPlayer(p.steamId, oppSrc, ctx) : null;
+        // kun Ligaen-grundspillet (Powerligaen) – aldrig playoffs eller andre divisioner
+        const oppSrc = "league";
+        const od = (item.vsPlayoff || item.vsTop || item.vsNonPlayoff || item.vsBottom) ? findPlayer(p.steamId, oppSrc, ctx) : null;
         if (od && od.form && od.form.length) {
           const wr = new Map((ctx.standings || []).map((s) => [s.team && s.team.name, (s.wins || 0) / Math.max(1, (s.wins || 0) + (s.losses || 0))]));
           const poTeams = new Set();
@@ -350,8 +352,10 @@
           (br && br.sections || []).forEach((sc) => (sc.rounds || []).forEach((r) => (r.matches || []).forEach((m) => {
             if (m.team1) poTeams.add(m.team1.name); if (m.team2) poTeams.add(m.team2.name); })));
           if (!poTeams.size) (ctx.standings || []).filter((s) => s.rank <= 4).forEach((s) => poTeams.add(s.team.name));
+          const leagueTeams = new Set((ctx.standings || []).map((s) => s.team && s.team.name).filter(Boolean));
+          const list = (f) => [...leagueTeams].filter((t) => t !== p.team && f(t)).join(", ");
           const avg = (a) => a.reduce((x, m) => x + m.r, 0) / a.length;
-          const srcName = { playoff: "Ligaen Playoffs", league: "Ligaen (grundspil)", season: "Ligaen + Playoffs" }[oppSrc];
+          const srcName = "Ligaen grundspil";
           const mk = (title, test, who) => {
             const vs = od.form.filter((m) => m.opp && m.opp !== p.team && test(m.opp)), rest = od.form.filter((m) => !(m.opp && test(m.opp)));
             if (!vs.length) return null;
@@ -365,9 +369,12 @@
               { label: "DÅRLIGSTE MAP", value: fmt(Math.min(...vs.map((m) => m.r)), "dec2") },
             ] };
           };
-          if (item.vsPlayoff) { const s_ = mk("Mod playoff-hold", (t) => poTeams.has(t), [...poTeams].filter((t) => t !== p.team).join(", ")); if (s_) sections.push(s_); }
-          if (item.vsTop) { const s_ = mk("Mod hold med min. 50 % sejre", (t) => (wr.get(t) ?? 0) >= 0.5,
-            [...wr].filter(([t, v]) => v >= 0.5 && t !== p.team).map(([t]) => t).join(", ")); if (s_) sections.push(s_); }
+          const isPo = (t) => poTeams.has(t), isTop = (t) => (wr.get(t) ?? 0) >= 0.5;
+          const add = (on, title, f) => { if (!on) return; const s_ = mk(title, (t) => leagueTeams.has(t) && f(t), list(f)); if (s_) sections.push(s_); };
+          add(item.vsPlayoff, "Mod playoff-hold", isPo);
+          add(item.vsNonPlayoff, "Mod hold uden for playoffs", (t) => !isPo(t));
+          add(item.vsTop, "Mod hold med min. 50 % sejre", isTop);
+          add(item.vsBottom, "Mod hold under 50 % sejre", (t) => !isTop(t));
         }
         const pp = data.playoff, lp = data.league;
         // alder fra spillerens PowerStats-profil (kun hvis den står der)

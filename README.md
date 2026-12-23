@@ -17,9 +17,9 @@ Hver grafik i rundown har en **▶**-knap. Den viser grafikken med det samme ude
 
 Under **Planlagt tid på scenen** kan hver grafik få en tid, fx `2:30` eller `3` for 3 minutter. Nederst i programmet står scenens timer, en fremdriftslinje og den samlede showtid i forhold til den planlagte. Timeren starter, når flowet går videre til en ny scene med TAKE eller NÆSTE. Den fortsætter efter OUT, så I kan blive ved med at snakke om emnet, og åbn/luk-knappen nulstiller den ikke. Med 30 sekunder tilbage bliver den orange, og når tiden er overskredet, blinker en rød advarsel på **Værtsskærmen** med, hvor meget I er over. **⟲** starter timeren forfra, og **■** stopper den.
 
-## Mod stærke hold
+## Mod stærke og svage hold
 
-På Spillerfokus, MVP og "spiller i en serie" kan I tilføje afsnittene **Mod playoff-hold** og **Mod hold med mindst 50 % sejre i ligaen**. De viser spillerens rating (snit pr. map), vundne maps, rating mod resten, forskellen samt bedste og dårligste map mod de hold. Det er regnet ud fra rating pr. map og modstanderen i hver kamp, kun fra Ligaen og Ligaen Playoffs.
+Til Spillerfokus kan I vælge fire afsnit: **mod playoff-hold**, **mod hold uden for playoffs**, **mod hold med mindst 50 % sejre** og **mod hold under 50 % sejre**. Hvert afsnit viser rating (snit pr. map), vundne maps, rating mod resten, forskellen samt bedste og dårligste map. Der bruges udelukkende kampe fra grundspillet i Powerligaen.
 
 ## Spiller i én serie
 
