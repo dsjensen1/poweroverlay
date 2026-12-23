@@ -360,7 +360,7 @@
             const vs = od.form.filter((m) => m.opp && m.opp !== p.team && test(m.opp)), rest = od.form.filter((m) => !(m.opp && test(m.opp)));
             if (!vs.length) return null;
             const w = vs.filter((m) => m.w).length, r = avg(vs), r2 = rest.length ? avg(rest) : null;
-            return { key: "opp", title, sub: `${srcName} · ${vs.length} maps · snit pr. map · ${who}`, tiles: [
+            return { key: "opp", title, sub: `Sæson ${ctx.season} · grundspil · ${vs.length} maps`, tiles: [
               { label: "RATING", value: fmt(r, "dec2"), tone: r < 1 ? "bad" : "good" },
               { label: "MAPS VUNDET", value: `${w}-${vs.length - w}` },
               { label: "MOD RESTEN", value: r2 == null ? "–" : fmt(r2, "dec2") },
