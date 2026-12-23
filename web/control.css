@@ -259,3 +259,7 @@ textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 
 
 .season-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-right: 8px; }
 .season-pick select { width: auto; padding: 4px 8px; font-weight: 700; }
+
+.api-box { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: rgba(255,106,26,.06); }
+.api-box h3 { margin-top: 0; }
+#btnApi.warn { border-color: #ffb020; color: #ffb020; }

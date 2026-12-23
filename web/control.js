@@ -1617,4 +1617,14 @@
     } catch (err) { toast("Kunne ikke skifte sæson: " + err.message, true); }
   });
   setTimeout(fillSeasons, 800);
+  // ---------- genvej til API-nøgle
+  $("#btnApi").onclick = () => {
+    $(".tabs button[data-tab=settings]").click();
+    setTimeout(() => { $("#apiBox").scrollIntoView({ behavior: "smooth", block: "start" }); $("#settingsForm").apiKey.focus(); }, 50);
+  };
+  function markApi() { $("#btnApi").classList.toggle("warn", !(S.config && S.config.hasApiKey)); $("#btnApi").textContent = S.config && S.config.hasApiKey ? "🔑 API ✓" : "🔑 Tilføj API-nøgle"; }
+  setTimeout(markApi, 900); setInterval(markApi, 5000);
+  $("#bRefreshNow").onclick = async () => {
+    try { await api("/api/data/refresh"); toast("Henter nye data fra PowerStats…"); } catch (e) { toast("Fejl: " + e.message, true); }
+  };
 })();

@@ -18,6 +18,7 @@
     </div>
     <label class="season-pick" title="Vælg hvilken sæson programmet bruger">Sæson
       <select id="seasonSel"></select></label>
+    <button id="btnApi" class="ghost sm" title="API-nøgle og automatisk dataopdatering">🔑 API</button>
     <button id="btnMonitor" class="ghost sm" title="Åbn et vindue til værterne, der viser grafikkerne i fuld skærm">🖥 Værtsskærm</button>
     <div id="onair" class="onair off"><i></i><span>KLAR</span></div>
   </div>
@@ -282,6 +283,17 @@
 
     <div id="tab-settings" class="tab">
       <form id="settingsForm" class="settings">
+        <section id="apiBox" class="api-box">
+          <h3>PowerStats API og data</h3>
+          <label>API-nøgle <input name="apiKey" type="password" placeholder="Uændret" autocomplete="off"></label>
+          <label>Hent nye data automatisk hvert <span class="hint">(minutter · 0 = slået fra)</span>
+            <input name="refreshMinutes" type="number" min="0" max="240" step="1"></label>
+          <p class="hint" id="autoInfo"></p>
+          <div class="row-btns" style="justify-content:flex-start">
+            <button class="primary" type="submit">Gem</button>
+            <button type="button" class="ghost" id="bRefreshNow">Hent data nu</button>
+          </div>
+        </section>
         <h3>Hotkeys <span class="hint" id="hkStatus"></span></h3>
         <p class="hint">Virker overalt i Windows – også når OBS eller spillet er i fokus. Klik i et felt og tryk tasten. Backspace rydder feltet.</p>
         <div class="grid2">
@@ -348,11 +360,6 @@
         </div>
         <div class="logos" id="socialIcons"></div>
 
-        <h3>PowerStats API</h3>
-        <label>API-nøgle <input name="apiKey" type="password" placeholder="Uændret" autocomplete="off"></label>
-        <label>Hent nye data automatisk hvert <span class="hint">(minutter · 0 = slået fra)</span>
-          <input name="refreshMinutes" type="number" min="0" max="240" step="1"></label>
-        <p class="hint" id="autoInfo"></p>
         <button class="primary" type="submit">Gem indstillinger</button>
       </form>
 
